@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1117">
 <title>Bingo de Natal</title>
 <style>
   :root {
@@ -115,6 +119,48 @@
   #barFill { height: 100%; border-radius: 999px; background: var(--pine); width: 0; }
   #hints { font-size: calc(var(--h) * .016); font-weight: 500; color: rgba(var(--cream-rgb), .4); }
   #hints.hidden { display: none; }
+  body.touch #hints { display: none; }
+  html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+  /* ---------- celular em pé ---------- */
+  body.portrait #main { flex-direction: column; }
+  body.portrait #left { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 4vw;
+    row-gap: calc(var(--h) * .012); grid-template-areas: "title title" "stage recent" "stage status"; }
+  body.portrait .titles { grid-area: title; }
+  body.portrait .spacer { display: none; }
+  body.portrait #stage { grid-area: stage; }
+  body.portrait #recent { grid-area: recent; align-self: end; }
+  body.portrait #status { grid-area: status; align-self: start; }
+  body.portrait #boardArea { flex: 1 1 0; min-height: 0; width: 100%; justify-content: flex-start; gap: calc(var(--h) * .015); }
+  body.portrait #grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(16, minmax(0, 1fr));
+    flex: 1 1 0; min-height: 0; width: 100%; }
+  body.portrait .cell { width: auto; height: auto; min-height: 0; }
+
+  /* ---------- botões de toque ---------- */
+  #touchbar { position: absolute; left: 0; right: 0; bottom: 0; display: none; gap: 8px; z-index: 5;
+    padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid rgba(var(--cream-rgb), .12); }
+  body.touch #touchbar { display: flex; }
+  #touchbar button, .sheetBox button { border: 0; color: var(--cream); background: rgba(var(--cream-rgb), .1); font-family: var(--round);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; touch-action: manipulation; cursor: pointer; }
+  #touchbar button { flex: 1 1 0; min-width: 0; height: 58px; border-radius: 14px; font-size: 12px; font-weight: 700; }
+  #touchbar button.main { flex: 1.8 1 0; background: var(--gold); color: #000; font-size: 15px; }
+  #touchbar button.on { background: var(--pine); color: #000; }
+  #touchbar button.bingo { color: var(--gold); }
+  #touchbar button.bingo.on { background: var(--red); color: #fff; }
+  #touchbar button:disabled { opacity: .35; }
+  #touchbar button:active, .sheetBox button:active { transform: scale(.96); }
+  #touchbar .ic svg { width: 22px; height: 22px; display: block; }
+  #sheet { position: absolute; inset: 0; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); z-index: 6; }
+  #sheet.on { display: flex; }
+  .sheetBox { width: min(560px, 100%); background: rgb(28, 30, 32); border-radius: 18px 18px 0 0; border-top: 1px solid rgba(var(--cream-rgb), .15);
+    padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sheetBox button { height: 66px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .sheetBox .ic { font-size: 21px; line-height: 1; font-family: var(--sys); }
+  .sheetBox button.danger { color: rgb(255, 120, 110); }
+  .sheetBox button.close { grid-column: 1 / -1; height: 48px; font-size: 15px; }
+  .sheetBox button[hidden] { display: none; }
+  body.touch #banner { pointer-events: auto; cursor: pointer; }
 
   /* ---------- quadro ---------- */
   #boardArea { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -228,6 +274,28 @@
       <div id="b4">Esc para continuar o jogo</div>
     </div>
   </div>
+  <div id="touchbar">
+    <button data-act="draw" class="main"><span class="ic"></span><span class="lb">Sortear</span></button>
+    <button data-act="auto"><span class="ic"></span><span class="lb">Auto</span></button>
+    <button data-act="bingo" class="bingo"><span class="ic"></span><span class="lb">BINGO</span></button>
+    <button data-act="undo"><span class="ic"></span><span class="lb">Desfazer</span></button>
+    <button data-act="more"><span class="ic"></span><span class="lb">Mais</span></button>
+  </div>
+  <div id="sheet">
+    <div class="sheetBox">
+      <button data-act="repeat"><span class="ic">↻</span><span class="lb">Repetir</span></button>
+      <button data-act="voice"><span class="ic">♪</span><span class="lb">Voz</span></button>
+      <button data-act="rattle"><span class="ic">◎</span><span class="lb">Globo</span></button>
+      <button data-act="snow"><span class="ic">❄</span><span class="lb">Neve</span></button>
+      <button data-act="theme"><span class="ic">◐</span><span class="lb">Tema</span></button>
+      <button data-act="round"><span class="ic">▦</span><span class="lb">Rodada</span></button>
+      <button data-act="slower"><span class="ic">−</span><span class="lb">Intervalo</span></button>
+      <button data-act="faster"><span class="ic">+</span><span class="lb">Intervalo</span></button>
+      <button data-act="fullscreen"><span class="ic">⛶</span><span class="lb">Tela cheia</span></button>
+      <button data-act="reset" class="danger"><span class="ic">⟲</span><span class="lb">Reiniciar</span></button>
+      <button data-act="close" class="close">Fechar</button>
+    </div>
+  </div>
   <div id="toast"></div>
   <div id="modal">
     <div class="alert" role="alertdialog" aria-labelledby="mTitle">
@@ -337,11 +405,31 @@ const latest = () => (S.isRolling ? null : lastDrawn() ?? null);
 
 /* ================= Voz (mp3 gravados; se faltar, voz do sistema) ================= */
 
+/** Meio segundo de silêncio, para liberar o áudio no primeiro toque */
+const SILENT_WAV = (() => {
+  const n = 800, b = new ArrayBuffer(44 + n), v = new DataView(b);
+  const w = (o, txt) => [...txt].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, "data"); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+})();
+
 const speaker = {
-  token: 0, audio: null, voices: {},
+  token: 0, el: null, unlocked: false, voices: {},
+  media() { if (!this.el) { this.el = new Audio(); this.el.preload = "auto"; } return this.el; },
+  unlock() {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    const a = this.media();
+    a.src = SILENT_WAV;
+    a.play().catch(() => {});
+  },
   stop() {
     this.token++;
-    if (this.audio) { this.audio.pause(); this.audio = null; }
+    if (this.el) this.el.pause();
     if (window.speechSynthesis) speechSynthesis.cancel();
   },
   announce(n) {
@@ -368,14 +456,13 @@ const speaker = {
       const fallback = () => {
         if (fell) return; fell = true;
         if (t !== this.token) return finish();
-        this.audio = null;
         this.tts(line, t).then(finish);
       };
-      const a = new Audio(`audio/${line.file}.mp3`);
-      this.audio = a;
+      const a = this.media();
       a.onended = finish;
       a.onpause = () => { if (t !== this.token) finish(); };
       a.onerror = fallback;
+      a.src = `audio/${line.file}.mp3`;
       a.play().catch(err => { if (err && err.name === "NotAllowedError") finish(); else fallback(); });
     });
   },
@@ -569,7 +656,7 @@ const snow = {
     const now = (performance.now() - this.t0) / 1000;
     this.parts.push({
       li, x, y, vx: v * Math.sin(dev), vy: v * Math.cos(dev), ax: this.gust(l, now),
-      size: 48 * l.scale * (1 + rand(-.45, .45)),
+      size: 48 * l.scale * (1 + rand(-.45, .45)) * Math.min(1, Math.max(.55, this.W / 1200)),
       a: Math.min(1, Math.max(.05, l.alpha + rand(-.125, .125))),
       rot: rand(0, Math.PI * 2), spin: rand(-.6, .6), age: 0, life: 1400 / l.speed + 4,
     });
@@ -687,26 +774,29 @@ function ballHTML(n) {
     `<div class="lbl"><span class="bl">${LETTERS[c]}</span><span class="bn">${n}</span></div></div>`;
 }
 
-function buildBoard() {
+function buildBoard(portrait) {
   const grid = $("grid");
   grid.innerHTML = "";
-  for (let c = 0; c < 5; c++) {
-    const row = document.createElement("div");
-    row.className = "row";
-    row.style.setProperty("--cc", `var(--c${c})`);
-    row.style.setProperty("--ct", `var(--t${c})`);
-    const letter = document.createElement("div");
-    letter.className = "cell letter";
-    letter.textContent = LETTERS[c];
-    row.appendChild(letter);
-    for (let n = c * 15 + 1; n <= c * 15 + 15; n++) {
-      const cell = document.createElement("div");
-      cell.className = "cell";
-      cell.id = "n" + n;
-      cell.textContent = n;
-      row.appendChild(cell);
+  const mk = (c, n) => {
+    const cell = document.createElement("div");
+    cell.className = n ? "cell" : "cell letter";
+    cell.textContent = n || LETTERS[c];
+    if (n) cell.id = "n" + n;
+    cell.style.setProperty("--cc", `var(--c${c})`);
+    cell.style.setProperty("--ct", `var(--t${c})`);
+    return cell;
+  };
+  if (portrait) {
+    for (let c = 0; c < 5; c++) grid.appendChild(mk(c, 0));
+    for (let r = 0; r < 15; r++) for (let c = 0; c < 5; c++) grid.appendChild(mk(c, c * 15 + r + 1));
+  } else {
+    for (let c = 0; c < 5; c++) {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.appendChild(mk(c, 0));
+      for (let n = c * 15 + 1; n <= c * 15 + 15; n++) row.appendChild(mk(c, n));
+      grid.appendChild(row);
     }
-    grid.appendChild(row);
   }
   const pat = $("pattern");
   pat.innerHTML = "";
@@ -717,34 +807,75 @@ function buildBoard() {
   }
 }
 
+let curPortrait = null;
+const coarse = matchMedia("(hover: none) and (pointer: coarse)");
+
 function layout() {
-  const W = innerWidth, H = innerHeight, h = H;
-  const pad = W * .022, leftW = W * .31, vpad = h * .035;
+  const W = innerWidth, Hfull = innerHeight;
+  const portrait = Hfull > W;
+  const touch = portrait || coarse.matches;
+  document.body.classList.toggle("touch", touch);
+  if (portrait !== curPortrait) {
+    document.body.classList.add("preload");
+    document.body.classList.toggle("portrait", portrait);
+    curPortrait = portrait;
+    buildBoard(portrait);
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("preload")));
+  }
+  $("b4").textContent = touch ? "Toque para continuar o jogo" : "Esc para continuar o jogo";
+  const tbH = touch ? $("touchbar").offsetHeight : 0;
+  const H = Hfull - tbH;
   const st = document.documentElement.style;
-  st.setProperty("--h", h + "px");
-  const main = $("main");
-  main.style.padding = `${vpad}px ${pad}px`;
-  main.style.gap = pad + "px";
-  $("left").style.width = leftW + "px";
-  const bw = W - 2 * pad - leftW - pad, bh = H - 2 * vpad;
-  const gap = bw * .005, header = h * .13;
-  const cw = (bw - gap * 15) / 16;
-  const ch = Math.min((bh - header - gap * 4) / 5, cw * 1.45);
-  st.setProperty("--gap", gap + "px");
-  st.setProperty("--cw", cw + "px");
-  st.setProperty("--ch", ch + "px");
-  st.setProperty("--side", Math.min(cw, ch) + "px");
-  sizes.h = h;
-  sizes.stage = h * .38;
-  sizes.recent = h * .085;
+  const main = $("main"), bw2 = $("bannerWrap");
+  main.style.bottom = tbH + "px";
+  bw2.style.bottom = tbH + "px";
+
+  if (portrait) {
+    const unit = Math.min(W * 1.25, H * .62);
+    const padX = Math.max(W * .04, 10), padY = H * .018;
+    st.setProperty("--h", unit + "px");
+    main.style.padding = `max(${padY}px, env(safe-area-inset-top)) ${padX}px ${padY}px`;
+    main.style.gap = H * .015 + "px";
+    $("left").style.width = "";
+    sizes.h = unit;
+    sizes.stage = Math.min(W * .4, H * .21);
+    const restW = W - 2 * padX - sizes.stage * 1.15 - W * .04;
+    sizes.recent = Math.max(20, Math.min(W * .1, restW / 5.9));
+    st.setProperty("--gap", W * .012 + "px");
+    $("roundName").style.maxWidth = Math.max(50, W - 2 * padX - unit * .125) + "px";
+    bw2.style.left = padX + "px";
+    bw2.style.width = W - 2 * padX + "px";
+  } else {
+    const h = H;
+    const pad = W * .022, leftW = W * .31, vpad = h * .035;
+    st.setProperty("--h", h + "px");
+    main.style.padding = `${vpad}px ${pad}px`;
+    main.style.gap = pad + "px";
+    $("left").style.width = leftW + "px";
+    const bw = W - 2 * pad - leftW - pad, bh = H - 2 * vpad;
+    const gap = bw * .005, header = h * .13;
+    const cw = (bw - gap * 15) / 16;
+    const ch = Math.min((bh - header - gap * 4) / 5, cw * 1.45);
+    st.setProperty("--gap", gap + "px");
+    st.setProperty("--cw", cw + "px");
+    st.setProperty("--ch", ch + "px");
+    st.setProperty("--side", Math.min(cw, ch) + "px");
+    sizes.h = h;
+    sizes.stage = h * .38;
+    sizes.recent = h * .085;
+    $("roundName").style.maxWidth = Math.max(50, bw - h * .1 - h * .025) + "px";
+    bw2.style.left = pad + "px";
+    bw2.style.width = leftW + "px";
+  }
   $("stage").style.setProperty("--s", sizes.stage + "px");
   $("recent").style.setProperty("--r", sizes.recent + "px");
-  $("roundName").style.maxWidth = Math.max(50, bw - h * .1 - h * .025) + "px";
-  const bw2 = $("bannerWrap");
-  bw2.style.left = pad + "px";
-  bw2.style.width = leftW + "px";
   stageKey = null;
+  recentKey = "";
   render();
+  if (portrait) {
+    const r = $("n1").getBoundingClientRect();
+    st.setProperty("--side", Math.min(r.width, r.height) + "px");
+  }
   if (snow.running) snow.resize();
 }
 
@@ -835,6 +966,7 @@ function renderStatus() {
   }
   const hints = $("hints");
   hints.classList.toggle("hidden", !S.hints);
+  renderTouch();
   hints.textContent = `Espaço sortear · A auto (${S.interval}s +/−) · B bingo · L repetir · V voz · Ctrl+Z desfazer · R reiniciar · T tema · P rodada · S neve · G globo · H esconder`;
 }
 
@@ -970,6 +1102,7 @@ function toggleBingo() {
     wrap.classList.add("out");
     confetti.hide();
     setTimeout(() => { if (!S.bingo) wrap.classList.remove("on", "out"); }, 300);
+    renderTouch();
     return;
   }
   stopAuto();
@@ -979,6 +1112,7 @@ function toggleBingo() {
   wrap.classList.add("on");
   confetti.show();
   fitAll();
+  renderTouch();
   if (S.voice) {
     sfx.bingo();
     setTimeout(() => { if (S.bingo && S.voice) speaker.sayBingo(); }, 900);
@@ -1081,10 +1215,81 @@ function toggleFullScreen() {
   if (p && navigator.keyboard?.lock) p.then(() => navigator.keyboard.lock(["Escape"])).catch(() => {});
 }
 
+/* ================= Toque (celular e tablet) ================= */
+
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 2.5v4.5h-4.5M6 21.5V17h4.5"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>',
+};
+const btn = a => document.querySelector(`[data-act="${a}"]`);
+btn("auto").querySelector(".ic").innerHTML = ICON.auto;
+btn("bingo").querySelector(".ic").innerHTML = ICON.star;
+btn("undo").querySelector(".ic").innerHTML = ICON.undo;
+btn("more").querySelector(".ic").innerHTML = ICON.more;
+btn("fullscreen").hidden = !document.fullscreenEnabled;
+
+function renderTouch() {
+  const draw = btn("draw");
+  draw.querySelector(".ic").innerHTML = S.auto ? ICON.pause : ICON.play;
+  draw.querySelector(".lb").textContent = S.auto ? "Pausar" : "Sortear";
+  draw.disabled = !S.auto && (S.isRolling || S.bingo || finished());
+  btn("auto").classList.toggle("on", S.auto);
+  btn("bingo").classList.toggle("on", S.bingo);
+  btn("undo").disabled = !(S.isRolling || S.drawn.length);
+  btn("voice").querySelector(".lb").textContent = S.voice ? "Voz ligada" : "Voz desligada";
+  btn("rattle").querySelector(".lb").textContent = S.rattle ? "Globo ligado" : "Globo desligado";
+  btn("snow").querySelector(".lb").textContent = S.snow ? "Neve ligada" : "Neve desligada";
+  btn("slower").querySelector(".lb").textContent = `Auto ${S.interval}s −`;
+  btn("faster").querySelector(".lb").textContent = `Auto ${S.interval}s +`;
+  btn("repeat").disabled = S.isRolling || !S.voice || !S.drawn.length;
+}
+
+const openSheet = () => { $("sheet").classList.add("on"); renderTouch(); };
+const closeSheet = () => $("sheet").classList.remove("on");
+const TOUCH_ACTIONS = {
+  draw: primaryAction, auto: toggleAuto, bingo: toggleBingo, undo: undoLast, more: openSheet,
+  repeat: () => { closeSheet(); repeatLast(); },
+  voice: toggleVoice, rattle: toggleRattle, snow: toggleSnow, theme: nextTheme, round: nextRoundType,
+  slower: () => adjustInterval(-1), faster: () => adjustInterval(1),
+  fullscreen: () => { closeSheet(); toggleFullScreen(); },
+  reset: () => { closeSheet(); requestReset(); },
+  close: closeSheet,
+};
+document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", e => {
+  e.stopPropagation();
+  userGesture();
+  TOUCH_ACTIONS[b.dataset.act]();
+  renderTouch();
+}));
+$("sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
+$("banner").addEventListener("click", () => { if (S.bingo && document.body.classList.contains("touch")) toggleBingo(); });
+
+/** Mantém a tela acesa durante o jogo (celular e computador) */
+let wakeLock = null;
+async function keepAwake() {
+  if (!("wakeLock" in navigator) || wakeLock || document.visibilityState !== "visible") return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch {}
+}
+document.addEventListener("visibilitychange", keepAwake);
+
+/** Primeiro toque ou tecla: libera som e voz, e pede para a tela não apagar */
+function userGesture() {
+  sfx.init();
+  speaker.unlock();
+  keepAwake();
+}
+
 /* ================= Teclado ================= */
 
 document.addEventListener("keydown", e => {
-  sfx.init();
+  userGesture();
   if (S.confirm) {
     if (e.key === "Escape") { e.preventDefault(); closeModal(); }
     return;
@@ -1118,19 +1323,21 @@ document.addEventListener("keydown", e => {
     case "-": case "_": adjustInterval(-1); break;
   }
 });
-document.addEventListener("pointerdown", () => sfx.init());
+document.addEventListener("pointerdown", userGesture);
 
 /* ================= Início ================= */
 
 applyTheme();
-buildBoard();
 window.addEventListener("resize", layout);
+coarse.addEventListener?.("change", layout);
 layout();
 if (S.snow) snow.start(); else snow.stop();
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("preload")));
 document.fonts?.ready.then(fitAll);
 // prepara os sons sem travar a primeira bola
-window.addEventListener("keydown", function once() { setTimeout(() => sfx.prepare(), 0); window.removeEventListener("keydown", once); });
+for (const ev of ["keydown", "pointerdown"]) {
+  window.addEventListener(ev, function once() { setTimeout(() => sfx.prepare(), 0); window.removeEventListener(ev, once); });
+}
 </script>
 </body>
 </html>

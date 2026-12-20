@@ -232,3 +232,7 @@ As instruções para quem for usar estão em `web/LEIA-ME.txt`. Se gerar vozes
 novas, copie os `.mp3` de `Audio/` para `web/audio/` antes de zipar a pasta.
 A Touch Bar não existe nessa versão; todo o resto funciona pelas mesmas teclas
 (no Windows, Ctrl+Z desfaz).
+
+No celular e no tablet a mesma página mostra botões de toque (Sortear, Auto,
+BINGO, Desfazer e Mais). Com a tela em pé, a cartela fica em colunas B-I-N-G-O.
+Publicada em https://cazemoises.github.io/bingo-natal/ (GitHub Pages, branch main).
