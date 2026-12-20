@@ -1,0 +1,25 @@
+BINGO DE NATAL - versão para navegador (Windows, Mac, qualquer computador)
+
+COMO ABRIR
+1. Descompacte o zip inteiro numa pasta (por exemplo, na Área de Trabalho).
+   Não abra direto de dentro do zip: as vozes ficam na pasta "audio" e precisam estar junto.
+2. Clique com o botão direito em "index.html" > Abrir com > Google Chrome ou Microsoft Edge.
+3. Aperte F para tela cheia (ou F11).
+
+O jogo fica salvo no próprio navegador: se fechar sem querer, abra o mesmo
+index.html, no mesmo navegador, e ele continua de onde parou.
+
+TECLAS
+Espaço   sorteia (no automático, pausa)
+A        liga/desliga o automático      + / -   intervalo do automático (3 a 30 s)
+B        BINGO! (banner, confete e fanfarra)   Esc   volta ao jogo
+L        repete a última bola           V       liga/desliga a voz
+Ctrl+Z   durante o giro, cancela o sorteio; depois, desfaz a última bola
+R        reinicia (pede confirmação)    P       tipo da rodada
+T        tema de cores                  S       neve
+G        som do globo                   H       esconde a linha de teclas
+F        tela cheia (na tela cheia, segure Esc para sair dela)
+
+DICA PARA A FESTA
+Deixe o notebook na tomada e, nas configurações de energia do Windows,
+ponha a tela para nunca desligar enquanto estiver na tomada.

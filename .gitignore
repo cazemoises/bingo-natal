@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+dist/
+*.zip
+Audio/amostras/
+Audio/variantes/
+Audio/testes/
+Audio/antigos/

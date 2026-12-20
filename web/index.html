@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo de Natal</title>
+<style>
+  :root {
+    --round: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    --sys: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    --cream: rgb(242, 232, 209);
+    --cream-rgb: 242, 232, 209;
+    --core: rgb(250, 245, 232);
+    --gold: rgb(217, 173, 82);
+    --pine: rgb(107, 173, 122);
+    --red: rgb(158, 33, 38);
+    --red-dark: rgb(107, 15, 23);
+    --h: 1080px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  body { font-family: var(--round); color: #fff; user-select: none; -webkit-user-select: none; cursor: default; }
+
+  .preload * { transition: none !important; }
+  #app { position: fixed; inset: 0; background: linear-gradient(to bottom right, var(--bg1), var(--bg2)); }
+  #snow, #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #confetti { opacity: 0; transition: opacity .3s; }
+  #confetti.on { opacity: 1; }
+  #main { position: absolute; inset: 0; display: flex; }
+
+  /* ---------- painel da esquerda ---------- */
+  #left { display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .014); flex: none; min-height: 0; }
+  .titles { display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .004); width: 100%; }
+  #t1 { font-size: calc(var(--h) * .052); font-weight: 900; color: var(--gold); }
+  #t2 { font-family: var(--sys); font-size: calc(var(--h) * .03); font-weight: 700; color: rgba(255,255,255,.7); }
+  .spacer { flex: 1 1 0; min-height: 0; }
+  .fit { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-align: center; line-height: 1.2; }
+
+  #stage { display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * .06); }
+  #ballbox { position: relative; width: calc(var(--s) * 1.15); height: calc(var(--s) * 1.15); }
+  #ballbox > * { position: absolute; left: 50%; top: 50%; }
+  #stageText { font-size: calc(var(--s) * .09); font-weight: 700; color: var(--cream); white-space: nowrap; }
+
+  .ball { position: relative; width: var(--s); height: var(--s); border-radius: 50%;
+    background:
+      radial-gradient(circle calc(var(--s) * .55) at 30% 25%, rgba(255,255,255,.32), rgba(255,255,255,0)),
+      radial-gradient(circle calc(var(--s) * .5) at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,.35) 100%),
+      var(--c); }
+  .ball .core { position: absolute; left: 18%; top: 18%; width: 64%; height: 64%; border-radius: 50%; background: var(--core);
+    box-shadow: 0 0 0 max(.5px, calc(var(--s) * .005)) rgba(0,0,0,.15), inset 0 0 0 max(.5px, calc(var(--s) * .005)) rgba(0,0,0,.15); }
+  .ball .lbl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ball .bl { font-size: calc(var(--s) * .13); font-weight: 800; color: var(--ink); line-height: 1.2; }
+  .ball .bn { font-size: calc(var(--s) * .30); font-weight: 900; color: #000; line-height: 1.2; margin-top: calc(var(--s) * -.03);
+    font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+  .centered { transform: translate(-50%, -50%); }
+  .idle { width: var(--s); height: var(--s); margin: calc(var(--s) * -.5) 0 0 calc(var(--s) * -.5); }
+  .idle.enter { animation: enter .62s both; }
+  @keyframes enter {
+    0%   { opacity: 0; transform: translateY(calc(var(--s) * -.3)) scale(.4); }
+    55%  { opacity: 1; transform: translateY(calc(var(--s) * .02)) scale(1.05); }
+    78%  { transform: translateY(calc(var(--s) * -.008)) scale(.985); }
+    100% { opacity: 1; transform: none; }
+  }
+  .hop.hopping { animation: hop .68s; }
+  @keyframes hop {
+    0%   { transform: none; }
+    26%  { transform: translateY(calc(var(--s) * -.07)) scale(1.06); }
+    62%  { transform: translateY(calc(var(--s) * .01)) scale(.99); }
+    100% { transform: none; }
+  }
+  .rock { animation: rock 2.9s ease-in-out infinite alternate; }
+  @keyframes rock { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+  .float { animation: float 1.95s ease-in-out infinite alternate; }
+  @keyframes float { from { transform: translateY(calc(var(--s) * .012)); } to { transform: translateY(calc(var(--s) * -.012)); } }
+  .idle .ball { filter: drop-shadow(0 calc(var(--s) * .03) calc(var(--s) * .05) rgba(0,0,0,.45)); }
+
+  .rollwrap { width: var(--s); height: var(--s); margin: calc(var(--s) * -.5) 0 0 calc(var(--s) * -.5); }
+  .spin { width: calc(var(--s) * 1.12); height: calc(var(--s) * 1.12); margin: calc(var(--s) * -.56) 0 0 calc(var(--s) * -.56);
+    animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin .arc { position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(0,0,0,0) 0deg, var(--rc) 234deg, rgba(0,0,0,0) 234.5deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--lw)), #000 calc(100% - var(--lw) + 1px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - var(--lw)), #000 calc(100% - var(--lw) + 1px)); }
+  .spin .cap { position: absolute; width: var(--lw); height: var(--lw); border-radius: 50%; background: var(--rc); }
+
+  .ph { width: var(--s); height: var(--s); margin: calc(var(--s) * -.5) 0 0 calc(var(--s) * -.5); }
+  .ph svg { position: absolute; inset: 0; }
+  .ph span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--s) * .4); font-weight: 900; color: rgba(var(--cream-rgb), .35); }
+
+  #recent { display: flex; flex-direction: column; align-items: center; gap: calc(var(--r) * .2); }
+  #recentLabel { font-size: calc(var(--r) * .3); font-weight: 600; color: rgba(var(--cream-rgb), .7); white-space: nowrap; }
+  #recentRow { display: flex; gap: calc(var(--r) * .2); height: var(--r); }
+  .rball { position: relative; --s: var(--r); }
+  .rball.newest::after { content: ""; position: absolute; inset: calc(var(--r) * -.095); border-radius: 50%;
+    border: calc(var(--r) * .05) solid var(--cream); }
+  .rball.pop { animation: pop .38s cubic-bezier(.34, 1.4, .64, 1) both; }
+  @keyframes pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+
+  #status { display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .012); width: 100%; }
+  .countRow { display: flex; align-items: baseline; gap: calc(var(--h) * .01); }
+  #cnt { font-size: calc(var(--h) * .045); font-weight: 900; font-variant-numeric: tabular-nums; }
+  #cntTxt { font-size: calc(var(--h) * .024); font-weight: 600; color: rgba(var(--cream-rgb), .8); }
+  #spk { width: calc(var(--h) * .028); height: calc(var(--h) * .022); align-self: center; }
+  #spk svg { width: 100%; height: 100%; display: block; }
+  #mode { font-size: calc(var(--h) * .02); font-weight: 700; white-space: nowrap; }
+  #mode.manual { color: rgba(var(--cream-rgb), .55); }
+  #mode.done { color: var(--gold); }
+  #auto { display: none; flex-direction: column; gap: calc(var(--h) * .008); width: 100%; align-items: center; }
+  #auto.on { display: flex; }
+  #autoTxt { font-size: calc(var(--h) * .018); font-weight: 700; color: var(--pine); white-space: nowrap; }
+  #bar { width: 100%; height: calc(var(--h) * .01); border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #barFill { height: 100%; border-radius: 999px; background: var(--pine); width: 0; }
+  #hints { font-size: calc(var(--h) * .016); font-weight: 500; color: rgba(var(--cream-rgb), .4); }
+  #hints.hidden { display: none; }
+
+  /* ---------- quadro ---------- */
+  #boardArea { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: calc(var(--h) * .03); }
+  #roundHeader { display: flex; align-items: center; gap: calc(var(--h) * .025); max-width: 100%; }
+  #pattern { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--h) * .005);
+    width: calc(var(--h) * .1); height: calc(var(--h) * .1); }
+  #pattern div { border-radius: calc(var(--h) * .0032); background: rgba(var(--cream-rgb), .14); display: flex; align-items: center;
+    justify-content: center; font-size: calc(var(--h) * .0084); color: rgba(var(--cream-rgb), .6); transition: background .25s; }
+  #pattern div.on { background: var(--gold); color: rgba(0,0,0,.6); }
+  .rtext { display: flex; flex-direction: column; gap: calc(var(--h) * .002); min-width: 0; }
+  #roundNum { font-size: calc(var(--h) * .024); font-weight: 700; color: rgba(var(--cream-rgb), .7); white-space: nowrap; }
+  #roundName { font-size: calc(var(--h) * .05); font-weight: 900; color: var(--gold); text-align: left; }
+
+  #grid { display: flex; flex-direction: column; gap: var(--gap); }
+  .row { display: flex; gap: var(--gap); position: relative; }
+  .row.top { z-index: 2; }
+  .cell { position: relative; width: var(--cw); height: var(--ch); border-radius: calc(var(--side) * .18);
+    display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+    font-size: calc(var(--side) * .56); font-weight: 700; color: rgba(var(--cream-rgb), var(--undrawn));
+    background: rgba(var(--cream-rgb), .05); box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), .14);
+    transition: background-color .4s, color .4s, box-shadow .3s, transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+  .cell.drawn { background: var(--cc); color: var(--ct); font-weight: 900; box-shadow: none; }
+  .cell.latest { transform: scale(1.15); z-index: 3; box-shadow: 0 calc(var(--side) * .05) calc(var(--side) * .24) rgba(0,0,0,.5); }
+  .cell.latest::after { content: ""; position: absolute; inset: 0; border-radius: inherit; animation: pulse 1.05s ease-in-out infinite alternate; }
+  @keyframes pulse {
+    from { box-shadow: 0 0 0 1.5px rgba(var(--cream-rgb), .6), inset 0 0 0 1.5px rgba(var(--cream-rgb), .6); }
+    to   { box-shadow: 0 0 0 2.5px rgba(var(--cream-rgb), 1), inset 0 0 0 2.5px rgba(var(--cream-rgb), 1); }
+  }
+  .letter { font-size: calc(var(--side) * .62); font-weight: 900; color: var(--ct); box-shadow: none;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--cc), white 12%), color-mix(in srgb, var(--cc), black 6%)); }
+
+  /* ---------- BINGO! ---------- */
+  #bannerWrap { position: absolute; top: 0; bottom: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  #bannerWrap.on { display: flex; }
+  #banner { max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .012);
+    padding: calc(var(--h) * .04) calc(var(--h) * .05); border-radius: calc(var(--h) * .03); border: 4px solid var(--gold);
+    background: linear-gradient(to bottom, var(--red), var(--red-dark)); box-shadow: 0 0 60px rgba(0,0,0,.6); text-align: center; }
+  #bannerWrap.on #banner { animation: bannerIn .55s both; }
+  #bannerWrap.out #banner { animation: bannerOut .3s ease-out both; }
+  @keyframes bannerIn {
+    0% { opacity: 0; transform: scale(.6); } 55% { opacity: 1; transform: scale(1.04); } 80% { transform: scale(.99); } 100% { opacity: 1; transform: none; }
+  }
+  @keyframes bannerOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.6); } }
+  #b1 { font-size: calc(var(--h) * .13); font-weight: 900; }
+  #b2 { font-family: var(--sys); font-size: calc(var(--h) * .06); font-weight: 900; }
+  #b3 { font-size: calc(var(--h) * .028); font-weight: 600; opacity: .9; line-height: 1.25; }
+  #b4 { font-size: calc(var(--h) * .016); font-weight: 500; opacity: .6; }
+
+  /* ---------- aviso e confirmação ---------- */
+  #toast { position: absolute; left: 50%; top: calc(var(--h) * .02); transform: translate(-50%, -150%); opacity: 0;
+    font-size: calc(var(--h) * .03); font-weight: 700; color: #000; background: var(--cream); border-radius: 999px;
+    padding: calc(var(--h) * .012) calc(var(--h) * .03); white-space: nowrap; transition: transform .3s ease-in, opacity .3s ease-in; }
+  #toast.on { transform: translate(-50%, 0); opacity: 1; transition: transform .2s ease-out, opacity .2s ease-out; }
+
+  #modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+  #modal.on { display: flex; }
+  .alert { width: 280px; background: rgb(44, 44, 46); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 20px 16px 16px;
+    text-align: center; font-family: var(--sys); box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+  .alert h2 { margin: 0 0 6px; font-size: 15px; }
+  .alert p { margin: 0 0 16px; font-size: 12px; color: rgba(255,255,255,.75); }
+  .alert button { display: block; width: 100%; margin-top: 8px; padding: 7px; border-radius: 7px; border: 0; font: 600 13px var(--sys);
+    background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
+  .alert button.danger { color: rgb(255, 105, 97); }
+  .alert button:focus-visible { outline: 3px solid rgba(10,132,255,.8); outline-offset: 1px; }
+</style>
+</head>
+<body class="preload">
+<div id="app">
+  <canvas id="snow"></canvas>
+  <div id="main">
+    <div id="left">
+      <div class="titles">
+        <div id="t1" class="fit" data-min=".6">BINGO DE NATAL</div>
+        <div id="t2">クリスマス・ビンゴ</div>
+      </div>
+      <div class="spacer"></div>
+      <div id="stage">
+        <div id="ballbox"></div>
+        <div id="stageText"></div>
+      </div>
+      <div class="spacer"></div>
+      <div id="recent">
+        <div id="recentLabel">Últimas · 最近の番号</div>
+        <div id="recentRow"></div>
+      </div>
+      <div id="status">
+        <div class="countRow"><span id="cnt"></span><span id="cntTxt"></span><span id="spk"></span></div>
+        <div id="mode"></div>
+        <div id="auto"><div id="autoTxt"></div><div id="bar"><div id="barFill"></div></div></div>
+        <div id="hints" class="fit" data-min=".18"></div>
+      </div>
+    </div>
+    <div id="boardArea">
+      <div id="roundHeader">
+        <div id="pattern"></div>
+        <div class="rtext">
+          <div id="roundNum"></div>
+          <div id="roundName" class="fit" data-min=".6"></div>
+        </div>
+      </div>
+      <div id="grid"></div>
+    </div>
+  </div>
+  <canvas id="confetti"></canvas>
+  <div id="bannerWrap">
+    <div id="banner">
+      <div id="b1" class="fit" data-min=".3">BINGO!</div>
+      <div id="b2" class="fit" data-min=".4">ビンゴ！</div>
+      <div id="b3">Conferindo a cartela…<br>カード確認中…</div>
+      <div id="b4">Esc para continuar o jogo</div>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div id="modal">
+    <div class="alert" role="alertdialog" aria-labelledby="mTitle">
+      <h2 id="mTitle">Reiniciar o bingo?</h2>
+      <p>Todas as bolas sorteadas serão apagadas.</p>
+      <button id="mCancel">Cancelar</button>
+      <button id="mReset" class="danger">Reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ================= Dados ================= */
+
+const LETTERS = ["B", "I", "N", "G", "O"];
+const SPOKEN_PT = ["Bê", "Í", "Ene", "Gê", "Ó"];
+const SPOKEN_JA = ["ビー", "アイ", "エヌ", "ジー", "オー"];
+const TOTAL = 75;
+const colOf = n => Math.min(4, Math.floor((n - 1) / 15));
+
+const rgb = (r, g, b) => `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+
+function makeThemes() {
+  const natal = [rgb(.25, .43, .64), rgb(.70, .16, .18), rgb(.93, .89, .80), rgb(.16, .45, .29), rgb(.85, .68, .32)];
+  const dalt = [rgb(.10, .25, .62), rgb(.84, .37, .00), rgb(.70, .60, .95), rgb(.00, .62, .45), rgb(.94, .89, .26)];
+  const clas = [rgb(.13, .42, .85), rgb(.84, .18, .20), rgb(.84, .85, .88), rgb(.10, .60, .30), rgb(.97, .77, .15)];
+  const alto = [rgb(.40, .68, 1.0), rgb(1.0, .45, .45), rgb(1, 1, 1), rgb(.40, .92, .50), rgb(1.0, .86, .20)];
+  return {
+    natal: { name: "Natal · クリスマス", colors: natal, dark: [0, 0, 1, 0, 1],
+      ink: [natal[0], natal[1], rgb(.45, .40, .32), natal[3], rgb(.62, .45, .12)],
+      bg1: rgb(.05, .07, .09), bg2: rgb(.04, .10, .07), undrawn: .42 },
+    daltonico: { name: "Daltônico · 色覚サポート", colors: dalt, dark: [0, 1, 1, 1, 1],
+      ink: [dalt[0], rgb(.70, .28, .00), rgb(.45, .33, .70), rgb(.00, .48, .35), rgb(.55, .50, .05)],
+      bg1: rgb(.05, .06, .10), bg2: rgb(.04, .07, .09), undrawn: .42 },
+    classico: { name: "Clássico · クラシック", colors: clas, dark: [0, 0, 1, 0, 1],
+      ink: [clas[0], clas[1], rgb(.42, .43, .46), clas[3], rgb(.72, .50, 0)],
+      bg1: rgb(.05, .06, .10), bg2: rgb(.04, .07, .09), undrawn: .42 },
+    altoContraste: { name: "Alto contraste · ハイコントラスト", colors: alto, dark: [1, 1, 1, 1, 1],
+      ink: [rgb(.05, .30, .70), rgb(.70, .08, .08), "#000", rgb(.05, .45, .15), rgb(.55, .40, 0)],
+      bg1: "#000", bg2: "#000", undrawn: .55 },
+  };
+}
+const THEMES = makeThemes();
+const THEME_ORDER = ["natal", "daltonico", "classico", "altoContraste"];
+
+const ROUNDS = {
+  linha:    { name: "Linha", ja: "横一列", cells: [10, 11, 12, 13, 14] },
+  coluna:   { name: "Coluna", ja: "縦一列", cells: [2, 7, 12, 17, 22] },
+  diagonal: { name: "Diagonal", ja: "斜め一列", cells: [0, 6, 12, 18, 24] },
+  cantos:   { name: "Quatro cantos", ja: "四隅", cells: [0, 4, 20, 24] },
+  cheia:    { name: "Cartela cheia", ja: "全部", cells: [...Array(25).keys()] },
+};
+const ROUND_ORDER = ["linha", "coluna", "diagonal", "cantos", "cheia"];
+
+const CONFETTI_COLORS = [rgb(.62, .13, .15), rgb(.16, .45, .29), rgb(.85, .68, .32), rgb(.95, .91, .82), rgb(.33, .50, .68)];
+
+/* ================= Utilidades ================= */
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** Inteiro sem viés em [0, n), com o gerador seguro do navegador */
+function randInt(n) {
+  const a = new Uint32Array(1);
+  const lim = Math.floor(0x100000000 / n) * n;
+  let x;
+  do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim);
+  return x % n;
+}
+const pick = arr => arr[randInt(arr.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+
+/* ================= Estado (salvo no navegador) ================= */
+
+const store = {
+  get(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch { return def; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+const S = {
+  drawn: [], rolling: null, isRolling: false, tilt: 0,
+  auto: false, nextAt: null, wait: 8, interval: 8,
+  voice: true, rattle: true, hints: true, snow: true,
+  round: "linha", roundNum: 1, bingo: false, confirm: false, theme: "natal",
+};
+
+(function load() {
+  const t = store.get("bingo.theme", "natal"); if (THEMES[t]) S.theme = t;
+  S.snow = store.get("bingo.snow", true) !== false;
+  S.rattle = store.get("bingo.rattle", true) !== false;
+  const r = store.get("bingo.roundType", "linha"); if (ROUNDS[r]) S.round = r;
+  S.roundNum = Math.max(1, parseInt(store.get("bingo.roundNumber", 1), 10) || 1);
+  const saved = store.get("bingo.drawn", []);
+  if (Array.isArray(saved)) {
+    const seen = new Set();
+    S.drawn = saved.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL && !seen.has(n) && seen.add(n));
+  }
+})();
+
+const save = () => store.set("bingo.drawn", S.drawn);
+const remaining = () => { const s = new Set(S.drawn); const r = []; for (let n = 1; n <= TOTAL; n++) if (!s.has(n)) r.push(n); return r; };
+const finished = () => S.drawn.length >= TOTAL;
+const lastDrawn = () => S.drawn[S.drawn.length - 1];
+const latest = () => (S.isRolling ? null : lastDrawn() ?? null);
+
+/* ================= Voz (mp3 gravados; se faltar, voz do sistema) ================= */
+
+const speaker = {
+  token: 0, audio: null, voices: {},
+  stop() {
+    this.token++;
+    if (this.audio) { this.audio.pause(); this.audio = null; }
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  },
+  announce(n) {
+    const c = colOf(n);
+    this.play([
+      { file: `pt-${n}`, text: `${SPOKEN_PT[c]}, ${n}`, lang: "pt-BR" },
+      { file: `ja-${n}`, text: `${SPOKEN_JA[c]}、${n}番`, lang: "ja-JP" },
+    ]);
+  },
+  sayBingo() { this.play([{ file: "ja-bingo", text: "ビンゴ！", lang: "ja-JP" }]); },
+  async play(lines) {
+    this.stop();
+    const t = this.token;
+    for (let i = 0; i < lines.length; i++) {
+      if (t !== this.token) return;
+      if (i > 0) { await sleep(300); if (t !== this.token) return; }
+      await this.one(lines[i], t);
+    }
+  },
+  one(line, t) {
+    return new Promise(resolve => {
+      let done = false, fell = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      const fallback = () => {
+        if (fell) return; fell = true;
+        if (t !== this.token) return finish();
+        this.audio = null;
+        this.tts(line, t).then(finish);
+      };
+      const a = new Audio(`audio/${line.file}.mp3`);
+      this.audio = a;
+      a.onended = finish;
+      a.onpause = () => { if (t !== this.token) finish(); };
+      a.onerror = fallback;
+      a.play().catch(err => { if (err && err.name === "NotAllowedError") finish(); else fallback(); });
+    });
+  },
+  pickVoice(lang) {
+    if (lang in this.voices) return this.voices[lang];
+    const all = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang.replace("_", "-") === lang);
+    const score = v => (/natural|online|neural|premium|enhanced/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+    const best = all.sort((a, b) => score(b) - score(a))[0] || null;
+    if (all.length) this.voices[lang] = best;
+    return best;
+  },
+  tts(line, t) {
+    return new Promise(resolve => {
+      if (!window.speechSynthesis || t !== this.token) return resolve();
+      const v = this.pickVoice(line.lang);
+      if (!v) return resolve();
+      const u = new SpeechSynthesisUtterance(line.text);
+      u.voice = v; u.lang = line.lang; u.rate = .9;
+      const timer = setTimeout(resolve, 8000);
+      u.onend = u.onerror = () => { clearTimeout(timer); resolve(); };
+      speechSynthesis.speak(u);
+    });
+  },
+};
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { speaker.voices = {}; };
+
+/* ================= Efeitos sonoros gerados no código ================= */
+
+const SR = 44100;
+const onePole = hz => Math.exp(-2 * Math.PI * hz / SR);
+
+/** Globo girando: rolar grave contínuo + "clacks" ocos no ritmo do giro (45 ms, ×1,14, teto 350 ms) */
+function makeRattle() {
+  const n = Math.floor(SR * 2.1), out = new Float32Array(n);
+  const aLow = onePole(120), aHigh = onePole(700);
+  let low = 0, high = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / SR, white = rand(-1, 1);
+    high = aHigh * high + (1 - aHigh) * white;
+    low = aLow * low + (1 - aLow) * white;
+    const speed = Math.max(0, 1 - t / 2.0);
+    const tumble = .65 + .35 * Math.sin(2 * Math.PI * (2.0 + 4.0 * speed) * t);
+    const fade = Math.min(1, t / .06) * Math.min(1, (2.1 - t) / .25);
+    out[i] += (high - low) * 2.6 * Math.pow(speed, .7) * tumble * fade;
+  }
+  const clack = (time, amp) => {
+    const start = Math.floor(time * SR), len = Math.floor(.03 * SR);
+    const f1 = rand(420, 900), f2 = f1 * rand(2.3, 2.7);
+    for (let k = 0; k < len && start + k < n; k++) {
+      const t = k / SR;
+      const tone = Math.sin(2 * Math.PI * f1 * t) * .8 + Math.sin(2 * Math.PI * f2 * t) * .15;
+      const noise = rand(-1, 1) * Math.exp(-t * 900) * .35;
+      out[start + k] += amp * (tone * Math.exp(-t * 180) + noise);
+    }
+  };
+  let time = 0, step = .045;
+  while (time < 1.9) {
+    clack(time, .42);
+    const extras = Math.max(0, Math.floor((.35 - step) * 20));
+    for (let e = 0; e < extras; e++) clack(time + Math.random() * step, rand(.08, .22));
+    time += step;
+    step = Math.min(step * 1.14, .35);
+  }
+  const aM = onePole(1800);
+  let y = 0;
+  for (let i = 0; i < n; i++) { y = aM * y + (1 - aM) * out[i]; out[i] = Math.tanh(y * 1.6) * .45; }
+  return out;
+}
+
+function addBell(out, time, freq, amp, partials, attackS) {
+  const n = out.length, start = Math.floor(time * SR);
+  for (let k = 0; k < n - start; k++) {
+    const t = k / SR, attack = Math.min(1, t / attackS);
+    let s = 0;
+    for (const [ratio, gain, decay] of partials) s += gain * Math.exp(-t * decay) * Math.sin(2 * Math.PI * freq * ratio * t);
+    out[start + k] += amp * attack * s;
+  }
+}
+
+/** "Plim-plim": Si5 e depois Mi6 */
+function makeChime() {
+  const out = new Float32Array(Math.floor(SR * 1.5));
+  const p = [[1, 1, 3], [2, .45, 5], [3.01, .2, 8], [4.2, .08, 12]];
+  addBell(out, 0, 987.77, .28, p, .004);
+  addBell(out, .11, 1318.51, .32, p, .004);
+  for (let i = 0; i < out.length; i++) out[i] = Math.tanh(out[i]);
+  return out;
+}
+
+/** BINGO!: arpejo Dó-Mi-Sol-Dó, o acorde junto, e guizos de trenó por cima */
+function makeFanfare() {
+  const out = new Float32Array(Math.floor(SR * 2.8)), n = out.length;
+  const p = [[1, 1, 2.2], [2, .4, 3.5], [3, .18, 6], [4.16, .08, 9]];
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((f, i) => addBell(out, i * .12, f, .2, p, .005));
+  for (const f of [...notes, 1318.51]) addBell(out, .6, f, .13, p, .005);
+  const aLow = onePole(5000);
+  let low = 0, shake = 0;
+  while (shake < 2.2) {
+    const start = Math.floor(shake * SR), len = Math.floor(.09 * SR);
+    const amp = .22 * Math.max(.25, 1 - shake / 2.4);
+    for (let k = 0; k < len && start + k < n; k++) {
+      const t = k / SR, white = rand(-1, 1);
+      low = aLow * low + (1 - aLow) * white;
+      const jingle = Math.sin(2 * Math.PI * 6200 * t) * .4 + Math.sin(2 * Math.PI * 7900 * t) * .3;
+      const env = Math.min(1, t / .004) * Math.exp(-t * 38);
+      out[start + k] += amp * env * ((white - low) + jingle * .5);
+    }
+    shake += Math.floor(shake / .18) % 2 === 0 ? .18 : .14;
+  }
+  for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.2) * .85;
+  return out;
+}
+
+const sfx = {
+  ctx: null, gains: {}, sources: {}, bufs: {},
+  init() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return true; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try { this.ctx = new AC(); } catch { return false; }
+    for (const [name, vol] of [["rattle", .55], ["chime", .5]]) {
+      const g = this.ctx.createGain(); g.gain.value = vol; g.connect(this.ctx.destination); this.gains[name] = g;
+    }
+    return true;
+  },
+  buffer(kind) {
+    if (!this.bufs[kind]) {
+      const data = { rattle: makeRattle, chime: makeChime, fanfare: makeFanfare }[kind]();
+      const b = this.ctx.createBuffer(1, data.length, SR);
+      b.copyToChannel(data, 0);
+      this.bufs[kind] = b;
+    }
+    return this.bufs[kind];
+  },
+  stopNode(node) { const s = this.sources[node]; if (s) { try { s.stop(); } catch {} this.sources[node] = null; } },
+  play(kind, node) {
+    if (!this.init()) return;
+    this.stopNode(node);
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffer(kind);
+    src.connect(this.gains[node]);
+    src.start();
+    this.sources[node] = src;
+  },
+  rattle() { this.play("rattle", "rattle"); },
+  chime() { this.play("chime", "chime"); },
+  bingo() { this.stopNode("rattle"); this.play("fanfare", "chime"); },
+  stop() { this.stopNode("rattle"); this.stopNode("chime"); },
+  prepare() { if (this.init()) ["rattle", "chime", "fanfare"].forEach(k => this.buffer(k)); },
+};
+
+/* ================= Neve (3 camadas de profundidade, vento em rajadas) ================= */
+
+const snow = {
+  canvas: $("snow"), ctx: null, running: false, parts: [], last: 0, t0: 0, W: 0, H: 0, dpr: 1, carry: [0, 0, 0],
+  layers: [
+    { blur: .75, rate: 26, speed: 28, scale: .16, alpha: .35, wind: 6 },
+    { blur: .35, rate: 12, speed: 52, scale: .26, alpha: .7, wind: 12 },
+    { blur: .3, rate: 2.2, speed: 95, scale: .42, alpha: .75, wind: 22 },
+  ],
+  flake(blur) {
+    const size = 48, c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d"), center = size / 2;
+    const blobs = [[0, 0, .42], [-.16, -.1, .26], [.14, .12, .24], [.1, -.16, .2]];
+    for (const [dx, dy, r] of blobs) {
+      const x = center + dx * size, y = center + dy * size;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r * size);
+      grad.addColorStop(Math.max(.1, .7 - blur * .6), "rgba(255,255,255,1)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+    }
+    return c;
+  },
+  /** Vento que vai e volta devagar (mesmos pontos do app do Mac) */
+  gust(l, t) {
+    const vals = [.3, -.5, 1, -.2, .3].map(v => v * l.wind), times = [0, .22, .5, .78, 1];
+    const dur = l.wind * 1.3 + 11;
+    const u = (t % dur) / dur;
+    let i = 0; while (i < 3 && u > times[i + 1]) i++;
+    const f = (u - times[i]) / (times[i + 1] - times[i]);
+    const e = f * f * (3 - 2 * f);
+    return vals[i] + (vals[i + 1] - vals[i]) * e;
+  },
+  spawn(li, x, y) {
+    const l = this.layers[li];
+    const v = l.speed * (1 + rand(-.15, .15));
+    const dev = rand(-Math.PI / 28, Math.PI / 28);
+    const now = (performance.now() - this.t0) / 1000;
+    this.parts.push({
+      li, x, y, vx: v * Math.sin(dev), vy: v * Math.cos(dev), ax: this.gust(l, now),
+      size: 48 * l.scale * (1 + rand(-.45, .45)),
+      a: Math.min(1, Math.max(.05, l.alpha + rand(-.125, .125))),
+      rot: rand(0, Math.PI * 2), spin: rand(-.6, .6), age: 0, life: 1400 / l.speed + 4,
+    });
+  },
+  resize() {
+    this.dpr = window.devicePixelRatio || 1;
+    this.W = innerWidth; this.H = innerHeight;
+    this.canvas.width = Math.round(this.W * this.dpr);
+    this.canvas.height = Math.round(this.H * this.dpr);
+  },
+  start() {
+    if (this.running) return;
+    if (!this.ctx) { this.ctx = this.canvas.getContext("2d"); this.imgs = this.layers.map(l => this.flake(l.blur)); this.t0 = performance.now(); }
+    this.resize();
+    this.canvas.style.display = "block";
+    this.running = true;
+    // já começa nevando na tela toda
+    this.parts = [];
+    const k = this.W / 1920;
+    this.layers.forEach((l, li) => {
+      const count = Math.round(k * l.rate * this.H / l.speed);
+      for (let i = 0; i < count; i++) this.spawn(li, rand(-.1, 1.1) * this.W, rand(0, this.H));
+    });
+    this.last = performance.now();
+    requestAnimationFrame(this.frame);
+  },
+  stop() {
+    this.running = false;
+    this.parts = [];
+    if (this.ctx) this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.canvas.style.display = "none";
+  },
+  frame: now => {
+    const s = snow;
+    if (!s.running) return;
+    const dt = Math.min(.1, (now - s.last) / 1000); s.last = now;
+    const k = s.W / 1920;
+    s.layers.forEach((l, li) => {
+      s.carry[li] += l.rate * k * dt;
+      while (s.carry[li] >= 1) { s.carry[li] -= 1; s.spawn(li, s.W / 2 + rand(-.7, .7) * s.W, -40); }
+    });
+    const ctx = s.ctx, d = s.dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, s.canvas.width, s.canvas.height);
+    const keep = [];
+    for (const p of s.parts) {
+      p.age += dt; p.vx += p.ax * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt;
+      if (p.age > p.life || p.y > s.H + 40 || p.x < -.4 * s.W || p.x > 1.4 * s.W) continue;
+      keep.push(p);
+      const c = Math.cos(p.rot) * d, sn = Math.sin(p.rot) * d;
+      ctx.setTransform(c, sn, -sn, c, p.x * d, p.y * d);
+      ctx.globalAlpha = p.a;
+      ctx.drawImage(s.imgs[p.li], -p.size / 2, -p.size / 2, p.size, p.size);
+    }
+    s.parts = keep;
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(s.frame);
+  },
+};
+
+/* ================= Confete ================= */
+
+const confetti = {
+  canvas: $("confetti"), ctx: null, pieces: [], start: 0, running: false,
+  show() {
+    this.ctx = this.ctx || this.canvas.getContext("2d");
+    const d = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(innerWidth * d); this.canvas.height = Math.round(innerHeight * d);
+    this.pieces = Array.from({ length: 150 }, () => ({
+      x: Math.random(), speed: rand(.12, .3), phase: rand(0, 1.2), size: rand(7, 15), spin: rand(1, 4), color: pick(CONFETTI_COLORS),
+    }));
+    this.start = performance.now();
+    this.canvas.classList.add("on");
+    if (!this.running) { this.running = true; requestAnimationFrame(this.frame); }
+  },
+  hide() { this.canvas.classList.remove("on"); setTimeout(() => { if (!S.bingo) this.running = false; }, 350); },
+  frame: now => {
+    const c = confetti;
+    if (!c.running) return;
+    const d = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+    const t = (now - c.start) / 1000, ctx = c.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    for (const p of c.pieces) {
+      const y = (((p.phase + t * p.speed) % 1.2) - .1) * H;
+      const x = p.x * W + Math.sin(t * p.spin + p.phase * 6) * 20;
+      const r = t * p.spin, co = Math.cos(r) * d, si = Math.sin(r) * d;
+      ctx.setTransform(co, si, -si, co, x * d, y * d);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    }
+    requestAnimationFrame(c.frame);
+  },
+};
+
+/* ================= Tela ================= */
+
+const sizes = { stage: 400, recent: 90, h: 1080 };
+
+function applyTheme() {
+  const T = THEMES[S.theme], st = document.documentElement.style;
+  T.colors.forEach((c, i) => {
+    st.setProperty(`--c${i}`, c);
+    st.setProperty(`--t${i}`, T.dark[i] ? "#000" : "#fff");
+    st.setProperty(`--k${i}`, T.ink[i]);
+  });
+  st.setProperty("--bg1", T.bg1);
+  st.setProperty("--bg2", T.bg2);
+  st.setProperty("--undrawn", T.undrawn);
+}
+
+function ballHTML(n) {
+  const c = colOf(n);
+  return `<div class="ball" style="--c: var(--c${c}); --ink: var(--k${c})"><div class="core"></div>` +
+    `<div class="lbl"><span class="bl">${LETTERS[c]}</span><span class="bn">${n}</span></div></div>`;
+}
+
+function buildBoard() {
+  const grid = $("grid");
+  grid.innerHTML = "";
+  for (let c = 0; c < 5; c++) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.setProperty("--cc", `var(--c${c})`);
+    row.style.setProperty("--ct", `var(--t${c})`);
+    const letter = document.createElement("div");
+    letter.className = "cell letter";
+    letter.textContent = LETTERS[c];
+    row.appendChild(letter);
+    for (let n = c * 15 + 1; n <= c * 15 + 15; n++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.id = "n" + n;
+      cell.textContent = n;
+      row.appendChild(cell);
+    }
+    grid.appendChild(row);
+  }
+  const pat = $("pattern");
+  pat.innerHTML = "";
+  for (let i = 0; i < 25; i++) {
+    const d = document.createElement("div");
+    if (i === 12) d.textContent = "★";
+    pat.appendChild(d);
+  }
+}
+
+function layout() {
+  const W = innerWidth, H = innerHeight, h = H;
+  const pad = W * .022, leftW = W * .31, vpad = h * .035;
+  const st = document.documentElement.style;
+  st.setProperty("--h", h + "px");
+  const main = $("main");
+  main.style.padding = `${vpad}px ${pad}px`;
+  main.style.gap = pad + "px";
+  $("left").style.width = leftW + "px";
+  const bw = W - 2 * pad - leftW - pad, bh = H - 2 * vpad;
+  const gap = bw * .005, header = h * .13;
+  const cw = (bw - gap * 15) / 16;
+  const ch = Math.min((bh - header - gap * 4) / 5, cw * 1.45);
+  st.setProperty("--gap", gap + "px");
+  st.setProperty("--cw", cw + "px");
+  st.setProperty("--ch", ch + "px");
+  st.setProperty("--side", Math.min(cw, ch) + "px");
+  sizes.h = h;
+  sizes.stage = h * .38;
+  sizes.recent = h * .085;
+  $("stage").style.setProperty("--s", sizes.stage + "px");
+  $("recent").style.setProperty("--r", sizes.recent + "px");
+  $("roundName").style.maxWidth = Math.max(50, bw - h * .1 - h * .025) + "px";
+  const bw2 = $("bannerWrap");
+  bw2.style.left = pad + "px";
+  bw2.style.width = leftW + "px";
+  stageKey = null;
+  render();
+  if (snow.running) snow.resize();
+}
+
+/** Diminui a fonte até o texto caber numa linha (como o minimumScaleFactor do Mac) */
+function fit(el) {
+  if (!el.offsetParent) return;
+  el.style.fontSize = "";
+  const min = parseFloat(el.dataset.min || ".5");
+  const base = parseFloat(getComputedStyle(el).fontSize);
+  let size = base;
+  for (let i = 0; i < 6 && el.scrollWidth > el.clientWidth + .5 && size > base * min; i++) {
+    size = Math.max(base * min, size * (el.clientWidth / el.scrollWidth) * .985);
+    el.style.fontSize = size + "px";
+  }
+}
+const fitAll = () => document.querySelectorAll(".fit").forEach(fit);
+
+let stageKey = null, recentKey = "", lastRecent = [];
+
+function renderStage() {
+  const box = $("ballbox");
+  const s = sizes.stage;
+  let key;
+  if (S.rolling != null) key = "roll";
+  else if (S.drawn.length) key = "idle:" + lastDrawn();
+  else key = "empty";
+
+  if (key !== stageKey) {
+    const animate = stageKey !== null && key.startsWith("idle");
+    stageKey = key;
+    if (key === "roll") {
+      const lw = s * 1.12 * .025, R = s * 1.12 / 2 - lw / 2, ang = 234 * Math.PI / 180;
+      box.innerHTML =
+        `<div class="spin"><div class="arc"></div>` +
+        `<div class="cap" style="left:${R + R * Math.sin(ang)}px; top:${R - R * Math.cos(ang)}px"></div></div>` +
+        `<div class="rollwrap"></div>`;
+      box.querySelector(".spin").style.setProperty("--lw", lw + "px");
+    } else if (key === "empty") {
+      box.innerHTML = `<div class="ph"><svg viewBox="0 0 ${s} ${s}"><circle cx="${s / 2}" cy="${s / 2}" r="${s / 2 - 1.5}" ` +
+        `fill="rgba(242,232,209,.05)" stroke="rgba(242,232,209,.3)" stroke-width="3" stroke-dasharray="10 8"/></svg><span>?</span></div>`;
+    } else {
+      box.innerHTML = `<div class="idle${animate ? " enter" : ""}"><div class="hop"><div class="rock"><div class="float">${ballHTML(lastDrawn())}</div></div></div></div>`;
+    }
+  }
+  if (key === "roll") {
+    const c = colOf(S.rolling);
+    box.querySelector(".spin").style.setProperty("--rc", `var(--c${c})`);
+    const w = box.querySelector(".rollwrap");
+    w.innerHTML = ballHTML(S.rolling);
+    w.style.transform = `rotate(${S.tilt}deg) scale(.92)`;
+  }
+  const n = S.drawn.length;
+  $("stageText").textContent = S.isRolling ? "Sorteando…   抽選中…" : n === 0 ? "Pronto pra começar · 準備OK" : `${n}ª bola · ${n}個目`;
+}
+
+function renderRecent() {
+  const recent = S.drawn.slice(-5).reverse();
+  const key = recent.join(",");
+  if (key === recentKey) return;
+  const row = $("recentRow");
+  row.innerHTML = "";
+  recent.forEach((n, i) => {
+    const d = document.createElement("div");
+    d.className = "rball" + (i === 0 ? " newest" : "") + (lastRecent.includes(n) ? "" : " pop");
+    d.innerHTML = ballHTML(n);
+    row.appendChild(d);
+  });
+  recentKey = key;
+  lastRecent = recent;
+}
+
+const SPK_ON = `<svg viewBox="0 0 28 22" fill="currentColor"><path d="M2 7h5l6-5v18l-6-5H2z"/><path d="M17 6.5a6 6 0 0 1 0 9" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M20.5 3a11 11 0 0 1 0 16" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
+const SPK_OFF = `<svg viewBox="0 0 28 22" fill="currentColor"><path d="M2 7h5l6-5v18l-6-5H2z"/><path d="M3 1l20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+
+function renderStatus() {
+  const n = S.drawn.length;
+  $("cnt").textContent = n;
+  $("cntTxt").textContent = `de 75 · faltam ${TOTAL - n}`;
+  const spk = $("spk");
+  spk.innerHTML = S.voice ? SPK_ON : SPK_OFF;
+  spk.style.color = `rgba(255,255,255,${S.voice ? .7 : .35})`;
+  const mode = $("mode"), auto = $("auto");
+  if (S.auto) { mode.style.display = "none"; auto.classList.add("on"); renderAuto(); }
+  else {
+    auto.classList.remove("on"); mode.style.display = "";
+    if (finished()) { mode.className = "done"; mode.textContent = "Todas as bolas saíram! · 全部出ました"; }
+    else { mode.className = "manual"; mode.textContent = "MODO MANUAL"; }
+  }
+  const hints = $("hints");
+  hints.classList.toggle("hidden", !S.hints);
+  hints.textContent = `Espaço sortear · A auto (${S.interval}s +/−) · B bingo · L repetir · V voz · Ctrl+Z desfazer · R reiniciar · T tema · P rodada · S neve · G globo · H esconder`;
+}
+
+function renderAuto() {
+  if (!S.auto) return;
+  const left = S.nextAt ? Math.max(0, (S.nextAt - Date.now()) / 1000) : null;
+  const fraction = left == null ? 1 : Math.min(1, Math.max(0, 1 - left / S.wait));
+  $("autoTxt").textContent = left == null ? "AUTOMÁTICO · sorteando…" : `AUTOMÁTICO · próxima em ${Math.ceil(left)}s`;
+  $("barFill").style.width = fraction * 100 + "%";
+}
+setInterval(renderAuto, 100);
+
+function renderBoard() {
+  const set = new Set(S.drawn), lt = latest();
+  for (let n = 1; n <= TOTAL; n++) {
+    const cell = $("n" + n);
+    cell.classList.toggle("drawn", set.has(n));
+    cell.classList.toggle("latest", n === lt);
+  }
+  document.querySelectorAll(".row").forEach((r, i) => r.classList.toggle("top", lt != null && colOf(lt) === i));
+  const R = ROUNDS[S.round], on = new Set(R.cells);
+  $("pattern").querySelectorAll("div").forEach((d, i) => d.classList.toggle("on", on.has(i)));
+  $("roundNum").textContent = `RODADA ${S.roundNum} · 第${S.roundNum}ラウンド`;
+  $("roundName").textContent = `${R.name} · ${R.ja}`;
+}
+
+function render() {
+  renderStage();
+  renderRecent();
+  renderStatus();
+  renderBoard();
+  fitAll();
+}
+
+let toastTimer = null;
+function showToast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("on"), 2500);
+}
+
+/* ================= Sorteio ================= */
+
+const ROLL_DURATION = 1.9;
+let rollID = 0, autoID = 0;
+
+function drawNext() {
+  if (S.isRolling || S.bingo || finished()) return;
+  performDraw();
+}
+
+async function performDraw() {
+  if (S.isRolling || finished()) return;
+  const pool = remaining();
+  const chosen = pick(pool);
+  speaker.stop();
+  const my = ++rollID;
+  S.rolling = pick(pool);
+  S.isRolling = true;
+  render();
+  if (S.voice && S.rattle) sfx.rattle();
+
+  // "Globo girando": números passando rápido e desacelerando
+  let elapsed = 0, step = .045, last = null;
+  while (elapsed < ROLL_DURATION) {
+    if (rollID !== my) return;
+    let cand = pick(pool);
+    if (pool.length > 1 && cand === last) cand = pick(pool);
+    S.rolling = cand; last = cand;
+    S.tilt = rand(-14, 14);
+    const w = document.querySelector(".rollwrap");
+    if (w) w.style.transition = `transform ${step}s ease-out`;
+    renderStage();
+    await sleep(step * 1000);
+    elapsed += step;
+    step = Math.min(step * 1.14, .35);
+  }
+  if (rollID !== my) return;
+
+  S.rolling = null; S.tilt = 0;
+  S.drawn.push(chosen);
+  S.isRolling = false;
+  render();
+  save();
+  if (S.voice) {
+    sfx.chime();
+    await sleep(380);
+    if (!S.isRolling && lastDrawn() === chosen) speaker.announce(chosen);
+  }
+  if (finished()) stopAuto();
+}
+
+function toggleAuto() { S.auto ? stopAuto() : startAuto(); }
+
+async function startAuto() {
+  if (finished() || S.bingo) return;
+  S.auto = true;
+  const my = ++autoID;
+  renderStatus();
+  while (S.auto && autoID === my && !finished()) {
+    if (!S.isRolling) await performDraw();
+    if (!S.auto || autoID !== my || finished()) break;
+    S.wait = S.interval;
+    S.nextAt = Date.now() + S.interval * 1000;
+    renderStatus();
+    await sleep(S.interval * 1000);
+    if (autoID !== my) break;
+    S.nextAt = null;
+  }
+}
+
+function stopAuto() {
+  S.auto = false;
+  S.nextAt = null;
+  autoID++;
+  renderStatus();
+}
+
+function adjustInterval(d) {
+  S.interval = Math.min(30, Math.max(3, S.interval + d));
+  renderStatus();
+  fitAll();
+}
+
+/* ================= Outras ações ================= */
+
+function toggleBingo() {
+  const wrap = $("bannerWrap");
+  if (S.bingo) {
+    S.bingo = false;
+    wrap.classList.add("out");
+    confetti.hide();
+    setTimeout(() => { if (!S.bingo) wrap.classList.remove("on", "out"); }, 300);
+    return;
+  }
+  stopAuto();
+  speaker.stop();
+  S.bingo = true;
+  wrap.classList.remove("out");
+  wrap.classList.add("on");
+  confetti.show();
+  fitAll();
+  if (S.voice) {
+    sfx.bingo();
+    setTimeout(() => { if (S.bingo && S.voice) speaker.sayBingo(); }, 900);
+  }
+}
+
+function repeatLast() {
+  if (S.isRolling || !S.voice || !S.drawn.length) return;
+  const hop = document.querySelector("#ballbox .hop");
+  if (hop) { hop.classList.remove("hopping"); void hop.offsetWidth; hop.classList.add("hopping"); }
+  speaker.announce(lastDrawn());
+}
+
+function cancelRoll() {
+  if (!S.isRolling) return;
+  rollID++;
+  stopAuto();
+  sfx.stop();
+  S.rolling = null; S.tilt = 0; S.isRolling = false;
+  render();
+  showToast("Sorteio cancelado · キャンセル");
+}
+
+function undoLast() {
+  if (S.isRolling) { cancelRoll(); return; }
+  if (!S.drawn.length) return;
+  stopAuto();
+  speaker.stop();
+  sfx.stop();
+  S.drawn.pop();
+  save();
+  render();
+}
+
+function reset() {
+  if (S.isRolling) return;
+  stopAuto();
+  speaker.stop();
+  S.drawn = [];
+  if (S.bingo) toggleBingo();
+  S.roundNum += 1;
+  store.set("bingo.roundNumber", S.roundNum);
+  save();
+  render();
+}
+
+function nextTheme() {
+  S.theme = THEME_ORDER[(THEME_ORDER.indexOf(S.theme) + 1) % THEME_ORDER.length];
+  store.set("bingo.theme", S.theme);
+  applyTheme();
+  showToast(`Tema: ${THEMES[S.theme].name}`);
+}
+
+function toggleRattle() {
+  S.rattle = !S.rattle;
+  store.set("bingo.rattle", S.rattle);
+  if (!S.rattle) sfx.stop();
+  showToast(S.rattle ? "Som do globo ligado" : "Som do globo desligado");
+}
+
+function toggleSnow() {
+  S.snow = !S.snow;
+  store.set("bingo.snow", S.snow);
+  S.snow ? snow.start() : snow.stop();
+  showToast(S.snow ? "Neve ligada · 雪オン" : "Neve desligada · 雪オフ");
+}
+
+function nextRoundType() {
+  S.round = ROUND_ORDER[(ROUND_ORDER.indexOf(S.round) + 1) % ROUND_ORDER.length];
+  store.set("bingo.roundType", S.round);
+  renderBoard(); fitAll();
+  const R = ROUNDS[S.round];
+  showToast(`Rodada: ${R.name} · ${R.ja}`);
+}
+
+function toggleVoice() {
+  S.voice = !S.voice;
+  if (!S.voice) { speaker.stop(); sfx.stop(); }
+  renderStatus();
+}
+
+function toggleHints() { S.hints = !S.hints; renderStatus(); fitAll(); }
+
+function primaryAction() { S.auto ? stopAuto() : drawNext(); }
+
+function requestReset() {
+  if (S.isRolling) return;
+  S.confirm = true;
+  $("modal").classList.add("on");
+  $("mCancel").focus();
+}
+function closeModal() { S.confirm = false; $("modal").classList.remove("on"); }
+$("mCancel").onclick = closeModal;
+$("mReset").onclick = () => { closeModal(); reset(); };
+
+function toggleFullScreen() {
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  const p = document.documentElement.requestFullscreen?.();
+  // Esc continua fechando o BINGO! na tela cheia (segure Esc para sair dela)
+  if (p && navigator.keyboard?.lock) p.then(() => navigator.keyboard.lock(["Escape"])).catch(() => {});
+}
+
+/* ================= Teclado ================= */
+
+document.addEventListener("keydown", e => {
+  sfx.init();
+  if (S.confirm) {
+    if (e.key === "Escape") { e.preventDefault(); closeModal(); }
+    return;
+  }
+  const key = (e.key || "").toLowerCase();
+  if (e.code === "KeyZ" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoLast(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return; // atalhos do navegador continuam funcionando
+
+  if (key === "escape") { e.preventDefault(); if (S.bingo) toggleBingo(); return; }
+
+  const intervalKeys = ["+", "=", "-", "_"];
+  const handled = [" ", "a", "b", "l", "v", "r", "h", "t", "s", "g", "p", "f", ...intervalKeys];
+  if (!handled.includes(key)) return;
+  e.preventDefault();
+  if (e.repeat && !intervalKeys.includes(key)) return;
+
+  switch (key) {
+    case " ": primaryAction(); break;
+    case "a": toggleAuto(); break;
+    case "b": toggleBingo(); break;
+    case "l": repeatLast(); break;
+    case "v": toggleVoice(); break;
+    case "r": requestReset(); break;
+    case "h": toggleHints(); break;
+    case "t": nextTheme(); break;
+    case "s": toggleSnow(); break;
+    case "g": toggleRattle(); break;
+    case "p": nextRoundType(); break;
+    case "f": toggleFullScreen(); break;
+    case "+": case "=": adjustInterval(1); break;
+    case "-": case "_": adjustInterval(-1); break;
+  }
+});
+document.addEventListener("pointerdown", () => sfx.init());
+
+/* ================= Início ================= */
+
+applyTheme();
+buildBoard();
+window.addEventListener("resize", layout);
+layout();
+if (S.snow) snow.start(); else snow.stop();
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("preload")));
+document.fonts?.ready.then(fitAll);
+// prepara os sons sem travar a primeira bola
+window.addEventListener("keydown", function once() { setTimeout(() => sfx.prepare(), 0); window.removeEventListener("keydown", once); });
+</script>
+</body>
+</html>
