@@ -1369,8 +1369,47 @@ function remoteState() {
     bingo: S.bingo, finished: finished(), interval: S.interval, colors: T.colors, dark: T.dark };
 }
 
+/* Caminho alternativo (quando a rede bloqueia WebRTC): ntfy.sh, só HTTPS na porta 443.
+   Celular publica comandos em <id>-cmd; o telão publica o estado em <id>-state. */
+const NTFY = "https://ntfy.sh/";
+const relay = { es: null, seen: new Set(), activeAt: 0, timer: null, lastSent: "" };
+const relayActive = () => Date.now() - relay.activeAt < 15 * 60 * 1000;
+
+function relayStart(id) {
+  if (relay.es || !window.EventSource) return;
+  const es = new EventSource(NTFY + id + "-cmd/sse");
+  relay.es = es;
+  es.onmessage = e => {
+    let m, cmd;
+    try { m = JSON.parse(e.data); cmd = JSON.parse(m.message); } catch { return; }
+    if (m.event && m.event !== "message") return;
+    if (relay.seen.has(m.id)) return;
+    relay.seen.add(m.id);
+    if (m.time && m.time < Date.now() / 1000 - 60) return; // comando velho
+    const first = !relayActive();
+    relay.activeAt = Date.now();
+    if (first) renderRemote();
+    if (cmd.type === "hello") { relay.lastSent = ""; relaySync(true); return; }
+    remoteAction(cmd);
+  };
+  es.onerror = () => { /* o EventSource reconecta sozinho */ };
+}
+
+function relaySync(now) {
+  if (!remote.id || !relayActive()) return;
+  clearTimeout(relay.timer);
+  relay.timer = setTimeout(() => {
+    if (S.isRolling) return; // publica só quando a bola para (poupa o limite do ntfy)
+    const body = JSON.stringify(remoteState());
+    if (body === relay.lastSent) return;
+    relay.lastSent = body;
+    fetch(NTFY + remote.id + "-state", { method: "POST", body }).catch(() => { relay.lastSent = ""; });
+  }, now ? 0 : 400);
+}
+
 /** Manda o estado para os celulares conectados (no máximo uma vez por tarefa) */
 function remoteSync() {
+  relaySync();
   if (!remote.conns.size || remote.queued) return;
   remote.queued = true;
   queueMicrotask(() => {
@@ -1399,7 +1438,7 @@ function renderRemote() {
   const box = $("remote");
   if (!remote.id) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
-  const n = remote.conns.size;
+  const n = remote.conns.size + (relayActive() ? 1 : 0);
   box.classList.toggle("mini", n > 0 && !remote.expanded);
   $("remoteTitle").textContent = n ? `📱 Celular conectado${n > 1 ? ` (${n})` : ""}` : "📱 Controle pelo celular";
 }
@@ -1417,14 +1456,28 @@ function showRemoteQR(id) {
   } catch { img.removeAttribute("src"); }
 }
 
+/** Sem PeerJS (bloqueado ou fora do ar): mostra o QR mesmo assim e usa só o caminho alternativo */
+function remoteFallback(id) {
+  if (remote.id) return;
+  remote.id = id;
+  showRemoteQR(id);
+  renderRemote();
+  relayStart(id);
+}
+
 function remoteStart() {
-  if (!window.Peer || document.body.classList.contains("touch")) return;
+  if (document.body.classList.contains("touch")) return;
   let id = store.get("bingo.remoteId", null);
   if (typeof id !== "string" || !/^bingo-natal-[a-z0-9]{6}$/.test(id)) { id = remoteNewId(); store.set("bingo.remoteId", id); }
+  setTimeout(() => remoteFallback(id), 5000);
+  if (!window.Peer) { remoteFallback(id); return; }
   let peer;
-  try { peer = new Peer(id, { debug: 0 }); } catch { return; }
+  try { peer = new Peer(id, { debug: 0 }); } catch { remoteFallback(id); return; }
   remote.peer = peer;
-  peer.on("open", pid => { remote.id = pid; remote.tries = 0; showRemoteQR(pid); renderRemote(); });
+  peer.on("open", pid => {
+    if (remote.id !== pid && relay.es) { relay.es.close(); relay.es = null; }
+    remote.id = pid; remote.tries = 0; showRemoteQR(pid); renderRemote(); relayStart(pid);
+  });
   peer.on("connection", conn => {
     conn.on("open", () => {
       remote.conns.add(conn);
