@@ -210,19 +210,6 @@
   #b3 { font-size: calc(var(--h) * .028); font-weight: 600; opacity: .9; line-height: 1.25; }
   #b4 { font-size: calc(var(--h) * .016); font-weight: 500; opacity: .6; }
 
-  /* ---------- controle remoto (QR no canto) ---------- */
-  #remote { position: absolute; right: calc(var(--h) * .02); bottom: calc(var(--h) * .02); z-index: 4; display: flex; align-items: center;
-    gap: calc(var(--h) * .012); padding: calc(var(--h) * .01); border-radius: calc(var(--h) * .014); background: rgba(0,0,0,.5);
-    border: 1px solid rgba(var(--cream-rgb), .15); color: var(--cream); font-family: var(--sys); font-size: calc(var(--h) * .013); font-weight: 600; }
-  #remote.hidden { display: none; }
-  #remote img { width: calc(var(--h) * .14); height: calc(var(--h) * .14); image-rendering: pixelated; border-radius: 6px; background: #fff; display: block; }
-  #remote img:not([src]) { display: none; }
-  #remote .rt { display: flex; flex-direction: column; gap: calc(var(--h) * .005); max-width: calc(var(--h) * .24); }
-  #remoteTitle { color: var(--gold); font-size: calc(var(--h) * .016); font-weight: 800; }
-  #remoteCode b { font-size: calc(var(--h) * .02); letter-spacing: .06em; color: #fff; }
-  #remote.mini img, #remote.mini .rhelp { display: none; }
-  body.touch #remote { display: none; }
-
   /* ---------- aviso e confirmação ---------- */
   #toast { position: absolute; left: 50%; top: calc(var(--h) * .02); transform: translate(-50%, -150%); opacity: 0;
     font-size: calc(var(--h) * .03); font-weight: 700; color: #000; background: var(--cream); border-radius: 999px;
@@ -240,8 +227,6 @@
   .alert button.danger { color: rgb(255, 105, 97); }
   .alert button:focus-visible { outline: 3px solid rgba(10,132,255,.8); outline-offset: 1px; }
 </style>
-<script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body class="preload">
 <div id="app">
@@ -309,14 +294,6 @@
       <button data-act="fullscreen"><span class="ic">⛶</span><span class="lb">Tela cheia</span></button>
       <button data-act="reset" class="danger"><span class="ic">⟲</span><span class="lb">Reiniciar</span></button>
       <button data-act="close" class="close">Fechar</button>
-    </div>
-  </div>
-  <div id="remote" class="hidden">
-    <img id="remoteQR" alt="">
-    <div class="rt">
-      <span id="remoteTitle">📱 Controle pelo celular</span>
-      <span class="rhelp">Escaneie o QR code · QRコードで操作</span>
-      <span class="rhelp" id="remoteCode"></span>
     </div>
   </div>
   <div id="toast"></div>
@@ -990,7 +967,7 @@ function renderStatus() {
   const hints = $("hints");
   hints.classList.toggle("hidden", !S.hints);
   renderTouch();
-  hints.textContent = `Espaço sortear · A auto (${S.interval}s +/−) · B bingo · L repetir · V voz · Ctrl+Z desfazer · R reiniciar · T tema · P rodada · S neve · G globo · Q celular · H esconder`;
+  hints.textContent = `Espaço sortear · A auto (${S.interval}s +/−) · B bingo · L repetir · V voz · Ctrl+Z desfazer · R reiniciar · T tema · P rodada · S neve · G globo · H esconder`;
 }
 
 function renderAuto() {
@@ -1269,7 +1246,6 @@ function renderTouch() {
   btn("slower").querySelector(".lb").textContent = `Auto ${S.interval}s −`;
   btn("faster").querySelector(".lb").textContent = `Auto ${S.interval}s +`;
   btn("repeat").disabled = S.isRolling || !S.voice || !S.drawn.length;
-  remoteSync();
 }
 
 const openSheet = () => { $("sheet").classList.add("on"); renderTouch(); };
@@ -1325,7 +1301,7 @@ document.addEventListener("keydown", e => {
   if (key === "escape") { e.preventDefault(); if (S.bingo) toggleBingo(); return; }
 
   const intervalKeys = ["+", "=", "-", "_"];
-  const handled = [" ", "a", "b", "l", "v", "r", "h", "t", "s", "g", "p", "f", "q", ...intervalKeys];
+  const handled = [" ", "a", "b", "l", "v", "r", "h", "t", "s", "g", "p", "f", ...intervalKeys];
   if (!handled.includes(key)) return;
   e.preventDefault();
   if (e.repeat && !intervalKeys.includes(key)) return;
@@ -1343,112 +1319,11 @@ document.addEventListener("keydown", e => {
     case "g": toggleRattle(); break;
     case "p": nextRoundType(); break;
     case "f": toggleFullScreen(); break;
-    case "q": remote.expanded = !remote.expanded; renderRemote(); break;
     case "+": case "=": adjustInterval(1); break;
     case "-": case "_": adjustInterval(-1); break;
   }
 });
 document.addEventListener("pointerdown", userGesture);
-
-/* ================= Controle remoto pelo celular (PeerJS) ================= */
-/* O telão registra um código no servidor público do PeerJS; o celular abre
-   controle.html?id=CÓDIGO e conversa direto com esta aba (WebRTC). */
-
-const REMOTE_ALPHA = "abcdefghjkmnpqrstuvwxyz23456789";
-const remote = { peer: null, conns: new Set(), id: null, tries: 0, expanded: true, queued: false };
-
-function remoteNewId() {
-  let s = "";
-  for (let i = 0; i < 6; i++) s += REMOTE_ALPHA[randInt(REMOTE_ALPHA.length)];
-  return "bingo-natal-" + s;
-}
-
-function remoteState() {
-  const T = THEMES[S.theme];
-  return { type: "state", drawn: S.drawn.slice(), isRolling: S.isRolling, auto: S.auto, voice: S.voice,
-    bingo: S.bingo, finished: finished(), interval: S.interval, colors: T.colors, dark: T.dark };
-}
-
-/** Manda o estado para os celulares conectados (no máximo uma vez por tarefa) */
-function remoteSync() {
-  if (!remote.conns.size || remote.queued) return;
-  remote.queued = true;
-  queueMicrotask(() => {
-    remote.queued = false;
-    const msg = remoteState();
-    for (const c of remote.conns) if (c.open) { try { c.send(msg); } catch {} }
-  });
-}
-
-const REMOTE_ACTIONS = {
-  draw: primaryAction, auto: toggleAuto, bingo: toggleBingo, repeat: repeatLast, undo: undoLast, voice: toggleVoice,
-  slower: () => adjustInterval(-1), faster: () => adjustInterval(1),
-};
-
-function remoteAction(msg) {
-  if (!msg || msg.type !== "action") return;
-  if (msg.action === "reset") {
-    if (msg.confirm === true) { if (S.confirm) closeModal(); reset(); }
-  } else if (!S.confirm && REMOTE_ACTIONS[msg.action]) {
-    REMOTE_ACTIONS[msg.action]();
-  }
-  renderTouch();
-}
-
-function renderRemote() {
-  const box = $("remote");
-  if (!remote.id) { box.classList.add("hidden"); return; }
-  box.classList.remove("hidden");
-  const n = remote.conns.size;
-  box.classList.toggle("mini", n > 0 && !remote.expanded);
-  $("remoteTitle").textContent = n ? `📱 Celular conectado${n > 1 ? ` (${n})` : ""}` : "📱 Controle pelo celular";
-}
-
-function showRemoteQR(id) {
-  const url = new URL("controle.html?id=" + encodeURIComponent(id), location.href).href;
-  const code = id.replace("bingo-natal-", "");
-  $("remoteCode").innerHTML = `ou abra controle.html e digite <b>${code}</b>`;
-  const img = $("remoteQR");
-  try {
-    const qr = qrcode(0, "M");
-    qr.addData(url);
-    qr.make();
-    img.src = qr.createDataURL(6, 2);
-  } catch { img.removeAttribute("src"); }
-}
-
-function remoteStart() {
-  if (!window.Peer || document.body.classList.contains("touch")) return;
-  let id = store.get("bingo.remoteId", null);
-  if (typeof id !== "string" || !/^bingo-natal-[a-z0-9]{6}$/.test(id)) { id = remoteNewId(); store.set("bingo.remoteId", id); }
-  let peer;
-  try { peer = new Peer(id, { debug: 0 }); } catch { return; }
-  remote.peer = peer;
-  peer.on("open", pid => { remote.id = pid; remote.tries = 0; showRemoteQR(pid); renderRemote(); });
-  peer.on("connection", conn => {
-    conn.on("open", () => {
-      remote.conns.add(conn);
-      if (remote.conns.size === 1) remote.expanded = false;
-      renderRemote();
-      try { conn.send(remoteState()); } catch {}
-    });
-    conn.on("data", remoteAction);
-    const drop = () => { if (remote.conns.delete(conn)) renderRemote(); };
-    conn.on("close", drop);
-    conn.on("error", drop);
-  });
-  // perdeu o servidor de encontro: as conexões já abertas continuam; só reconecta para aceitar novas
-  peer.on("disconnected", () => setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000));
-  peer.on("error", err => {
-    if (err.type === "peer-unavailable") return;
-    // ao recarregar a página o código antigo demora uns segundos para liberar: tenta o mesmo antes de trocar
-    if (err.type === "unavailable-id" && ++remote.tries > 5) { store.set("bingo.remoteId", null); remote.tries = 0; }
-    if (err.type === "unavailable-id" || peer.destroyed) {
-      try { peer.destroy(); } catch {}
-      setTimeout(remoteStart, 3000);
-    }
-  });
-}
 
 /* ================= Início ================= */
 
@@ -1459,9 +1334,6 @@ layout();
 if (S.snow) snow.start(); else snow.stop();
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("preload")));
 document.fonts?.ready.then(fitAll);
-// controle pelo celular (as bibliotecas vêm com defer; se a internet falhar, o bingo segue normal)
-if (document.readyState === "complete") remoteStart();
-else window.addEventListener("load", remoteStart);
 // prepara os sons sem travar a primeira bola
 for (const ev of ["keydown", "pointerdown"]) {
   window.addEventListener(ev, function once() { setTimeout(() => sfx.prepare(), 0); window.removeEventListener(ev, once); });

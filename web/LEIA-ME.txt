@@ -18,16 +18,7 @@ Ctrl+Z   durante o giro, cancela o sorteio; depois, desfaz a última bola
 R        reinicia (pede confirmação)    P       tipo da rodada
 T        tema de cores                  S       neve
 G        som do globo                   H       esconde a linha de teclas
-Q        mostra/esconde o QR do celular
 F        tela cheia (na tela cheia, segure Esc para sair dela)
-
-CONTROLE PELO CELULAR
-No canto de baixo do telão aparece um QR code. Escaneie com o celular
-(precisa de internet nos dois aparelhos, não precisa ser o mesmo Wi-Fi).
-Abre um controle com Sortear/Pausar, BINGO, Repetir, Desfazer, Automático,
-Voz, intervalo e Reiniciar. Sem câmera: abra .../web/controle.html e digite
-o código de 6 letras que aparece no telão. Q mostra/esconde o QR.
-Clique uma vez na tela do telão antes de começar, para o navegador liberar o som.
 
 DICA PARA A FESTA
 Deixe o notebook na tomada e, nas configurações de energia do Windows,
