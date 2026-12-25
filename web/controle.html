@@ -115,40 +115,7 @@ const store = {
 let id = new URLSearchParams(location.search).get("id") || store.get("bingo.remote.lastId");
 let peer = null, conn = null, state = null, retryTimer = null;
 
-function setStatus(kind, text) {
-  if (relay.ok && !(conn && conn.open)) { kind = "ok"; text = "Conectado ✅"; } // caminho alternativo funcionando
-  const st = $("st"); st.className = kind; st.textContent = text;
-}
-
-/* ---------- caminho alternativo: ntfy.sh (só HTTPS, para redes que bloqueiam WebRTC) ---------- */
-const NTFY = "https://ntfy.sh/";
-const relay = { on: false, ok: false, es: null, seen: new Set() };
-
-function relayStart() {
-  if (relay.on || !id || !window.EventSource) return;
-  relay.on = true;
-  const es = new EventSource(NTFY + id + "-state/sse");
-  relay.es = es;
-  es.onopen = () => relayPost({ type: "hello" });
-  es.onmessage = e => {
-    let m, d;
-    try { m = JSON.parse(e.data); d = JSON.parse(m.message); } catch { return; }
-    if (m.event && m.event !== "message") return;
-    if (relay.seen.has(m.id)) return;
-    relay.seen.add(m.id);
-    if (d && d.type === "state") {
-      relay.ok = true;
-      if (!(conn && conn.open)) setStatus("ok", "Conectado ✅");
-      state = d; render();
-    }
-  };
-}
-
-function relayPost(msg) {
-  return fetch(NTFY + id + "-cmd", { method: "POST", body: JSON.stringify(msg) }).catch(() => {});
-}
-
-
+function setStatus(kind, text) { const st = $("st"); st.className = kind; st.textContent = text; }
 
 /* ---------- entrar com o código ---------- */
 function normalize(raw) {
@@ -168,8 +135,7 @@ $("join").addEventListener("submit", e => {
 /* ---------- conexão ---------- */
 function begin() {
   store.set("bingo.remote.lastId", id);
-  setTimeout(() => { if (!(conn && conn.open)) relayStart(); }, 6000);
-  if (!window.Peer) { relayStart(); return; }
+  if (!window.Peer) { setStatus("bad", "Sem internet para conectar"); return; }
   start();
 }
 
@@ -219,20 +185,8 @@ document.addEventListener("visibilitychange", () => {
 function send(action, extra) {
   if (navigator.vibrate) navigator.vibrate(30);
   keepAwake();
-  const msg = Object.assign({ type: "action", action }, extra || {});
-  if (conn && conn.open) { try { conn.send(msg); } catch {} return; }
-  if (relay.on) {
-    relayPost(msg);
-    // o telão só publica quando a bola para: mostra "Sorteando…" enquanto isso
-    if (action === "draw" && state && !state.auto && !state.isRolling && !state.bingo && !state.finished) {
-      const guess = Object.assign({}, state, { isRolling: true });
-      const before = state;
-      state = guess; render();
-      setTimeout(() => { if (state === guess) { state = before; render(); } }, 6000);
-    }
-    return;
-  }
-  scheduleRetry(0);
+  if (!conn || !conn.open) { scheduleRetry(0); return; }
+  try { conn.send(Object.assign({ type: "action", action }, extra || {})); } catch {}
 }
 
 /* ---------- botões ---------- */
