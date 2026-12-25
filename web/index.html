@@ -165,15 +165,29 @@
   /* ---------- quadro ---------- */
   #boardArea { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: calc(var(--h) * .03); }
-  #roundHeader { display: flex; align-items: center; gap: calc(var(--h) * .025); max-width: 100%; }
-  #pattern { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--h) * .005);
-    width: calc(var(--h) * .1); height: calc(var(--h) * .1); }
-  #pattern div { border-radius: calc(var(--h) * .0032); background: rgba(var(--cream-rgb), .14); display: flex; align-items: center;
-    justify-content: center; font-size: calc(var(--h) * .0084); color: rgba(var(--cream-rgb), .6); transition: background .25s; }
-  #pattern div.on { background: var(--gold); color: rgba(0,0,0,.6); }
-  .rtext { display: flex; flex-direction: column; gap: calc(var(--h) * .002); min-width: 0; }
-  #roundNum { font-size: calc(var(--h) * .024); font-weight: 700; color: rgba(var(--cream-rgb), .7); white-space: nowrap; }
-  #roundName { font-size: calc(var(--h) * .05); font-weight: 900; color: var(--gold); text-align: left; }
+  #roundHeader { display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .01); max-width: 100%; }
+  #roundNum { font-size: calc(var(--h) * .022); font-weight: 700; color: rgba(var(--cream-rgb), .7); white-space: nowrap; }
+
+  /* prêmios da rodada: coloridos valem, cinza já saíram */
+  #prizes { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--h) * .014); max-width: 100%; }
+  .prize { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .004);
+    min-width: calc(var(--h) * .11); padding: calc(var(--h) * .009) calc(var(--h) * .014); border-radius: calc(var(--h) * .014);
+    background: rgba(var(--cream-rgb), .06); box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), .16); cursor: pointer;
+    transition: opacity .5s, filter .5s, background .3s, box-shadow .3s, transform .3s; }
+  .prize.now { background: color-mix(in srgb, var(--gold) 16%, transparent); box-shadow: inset 0 0 0 2px var(--gold); }
+  .prize.won { opacity: .35; filter: grayscale(1); background: transparent; box-shadow: inset 0 0 0 1px rgba(var(--cream-rgb), .1); transform: scale(.94); }
+  .pat { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--h) * .003); width: calc(var(--h) * .05); height: calc(var(--h) * .05); }
+  .pat i { border-radius: calc(var(--h) * .002); background: rgba(var(--cream-rgb), .16); }
+  .pat i.on { background: var(--gold); }
+  .pn { font-size: calc(var(--h) * .024); font-weight: 900; color: var(--gold); white-space: nowrap; line-height: 1.1; }
+  .pj { font-size: calc(var(--h) * .014); font-weight: 700; color: rgba(var(--cream-rgb), .65); white-space: nowrap; }
+  .prize.won .pn { text-decoration: line-through; color: var(--cream); }
+  .prize.won .pat i.on { background: var(--cream); }
+  .pk { position: absolute; top: calc(var(--h) * -.009); right: calc(var(--h) * -.009); min-width: calc(var(--h) * .026); height: calc(var(--h) * .026);
+    padding: 0 4px; border-radius: 999px; background: rgb(60, 62, 64); color: var(--cream); font-size: calc(var(--h) * .015); font-weight: 800;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .prize.won .pk { background: var(--cream); color: #000; }
+  body.touch .prize:not(.won) .pk { display: none; }
 
   #grid { display: flex; flex-direction: column; gap: var(--gap); }
   .row { display: flex; gap: var(--gap); position: relative; }
@@ -216,7 +230,25 @@
     padding: calc(var(--h) * .012) calc(var(--h) * .03); white-space: nowrap; transition: transform .3s ease-in, opacity .3s ease-in; }
   #toast.on { transform: translate(-50%, 0); opacity: 1; transition: transform .2s ease-out, opacity .2s ease-out; }
 
-  #modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+  /* escolha dos tipos de partida */
+  #picker { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.45); z-index: 7; }
+  #picker.on { display: flex; }
+  #picker .alert { width: min(380px, calc(100% - 32px)); }
+  #pickList { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+  .pick { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,.06);
+    cursor: pointer; text-align: left; border: 1px solid transparent; }
+  .pick .pat { width: 34px; height: 34px; gap: 2px; flex: none; }
+  .pick .pat i { border-radius: 2px; }
+  .pick .tx { flex: 1 1 auto; display: flex; flex-direction: column; font: 600 14px var(--sys); }
+  .pick .tx small { font-size: 11px; color: rgba(255,255,255,.6); font-weight: 500; }
+  .pick .ck { width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.35); display: flex; align-items: center;
+    justify-content: center; font: 800 14px var(--sys); color: #000; flex: none; }
+  .pick .kn { font: 700 11px var(--sys); color: rgba(255,255,255,.45); width: 12px; flex: none; }
+  .pick.on { background: rgba(255,255,255,.12); border-color: var(--gold); }
+  .pick.on .ck { background: var(--gold); border-color: var(--gold); }
+  body.touch .pick .kn { display: none; }
+
+  #modal { position: absolute; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
   #modal.on { display: flex; }
   .alert { width: 280px; background: rgb(44, 44, 46); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 20px 16px 16px;
     text-align: center; font-family: var(--sys); box-shadow: 0 20px 50px rgba(0,0,0,.6); }
@@ -256,11 +288,8 @@
     </div>
     <div id="boardArea">
       <div id="roundHeader">
-        <div id="pattern"></div>
-        <div class="rtext">
-          <div id="roundNum"></div>
-          <div id="roundName" class="fit" data-min=".6"></div>
-        </div>
+        <div id="roundNum"></div>
+        <div id="prizes"></div>
       </div>
       <div id="grid"></div>
     </div>
@@ -288,12 +317,20 @@
       <button data-act="rattle"><span class="ic">◎</span><span class="lb">Globo</span></button>
       <button data-act="snow"><span class="ic">❄</span><span class="lb">Neve</span></button>
       <button data-act="theme"><span class="ic">◐</span><span class="lb">Tema</span></button>
-      <button data-act="round"><span class="ic">▦</span><span class="lb">Rodada</span></button>
+      <button data-act="round"><span class="ic">▦</span><span class="lb">Partidas</span></button>
       <button data-act="slower"><span class="ic">−</span><span class="lb">Intervalo</span></button>
       <button data-act="faster"><span class="ic">+</span><span class="lb">Intervalo</span></button>
       <button data-act="fullscreen"><span class="ic">⛶</span><span class="lb">Tela cheia</span></button>
       <button data-act="reset" class="danger"><span class="ic">⟲</span><span class="lb">Reiniciar</span></button>
       <button data-act="close" class="close">Fechar</button>
+    </div>
+  </div>
+  <div id="picker">
+    <div class="alert" role="dialog" aria-labelledby="pTitle">
+      <h2 id="pTitle">O que vale nesta rodada? · 種類</h2>
+      <p>Escolha um ou mais tipos de partida</p>
+      <div id="pickList"></div>
+      <button id="pickDone">Pronto</button>
     </div>
   </div>
   <div id="toast"></div>
@@ -381,14 +418,18 @@ const S = {
   drawn: [], rolling: null, isRolling: false, tilt: 0,
   auto: false, nextAt: null, wait: 8, interval: 8,
   voice: true, rattle: true, hints: true, snow: true,
-  round: "linha", roundNum: 1, bingo: false, confirm: false, theme: "natal",
+  rounds: ["linha"], won: [], picker: false, roundNum: 1, bingo: false, confirm: false, theme: "natal",
 };
 
 (function load() {
   const t = store.get("bingo.theme", "natal"); if (THEMES[t]) S.theme = t;
   S.snow = store.get("bingo.snow", true) !== false;
   S.rattle = store.get("bingo.rattle", true) !== false;
-  const r = store.get("bingo.roundType", "linha"); if (ROUNDS[r]) S.round = r;
+  const types = store.get("bingo.roundTypes", null);
+  if (Array.isArray(types) && types.some(k => ROUNDS[k])) S.rounds = ROUND_ORDER.filter(k => types.includes(k));
+  else { const r = store.get("bingo.roundType", "linha"); if (ROUNDS[r]) S.rounds = [r]; }
+  const won = store.get("bingo.won", []);
+  if (Array.isArray(won)) S.won = won.filter(k => S.rounds.includes(k));
   S.roundNum = Math.max(1, parseInt(store.get("bingo.roundNumber", 1), 10) || 1);
   const saved = store.get("bingo.drawn", []);
   if (Array.isArray(saved)) {
@@ -798,13 +839,7 @@ function buildBoard(portrait) {
       grid.appendChild(row);
     }
   }
-  const pat = $("pattern");
-  pat.innerHTML = "";
-  for (let i = 0; i < 25; i++) {
-    const d = document.createElement("div");
-    if (i === 12) d.textContent = "★";
-    pat.appendChild(d);
-  }
+  prizesKey = "";
 }
 
 let curPortrait = null;
@@ -822,7 +857,7 @@ function layout() {
     buildBoard(portrait);
     requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("preload")));
   }
-  $("b4").textContent = touch ? "Toque para continuar o jogo" : "Esc para continuar o jogo";
+  $("b4").textContent = touch ? "Toque no prêmio que saiu, ou aqui para continuar" : "Teclas 1–5 marcam o prêmio que saiu · Esc continua";
   const tbH = touch ? $("touchbar").offsetHeight : 0;
   const H = Hfull - tbH;
   const st = document.documentElement.style;
@@ -842,7 +877,6 @@ function layout() {
     const restW = W - 2 * padX - sizes.stage * 1.15 - W * .04;
     sizes.recent = Math.max(20, Math.min(W * .1, restW / 5.9));
     st.setProperty("--gap", W * .012 + "px");
-    $("roundName").style.maxWidth = Math.max(50, W - 2 * padX - unit * .125) + "px";
     bw2.style.left = padX + "px";
     bw2.style.width = W - 2 * padX + "px";
   } else {
@@ -853,7 +887,7 @@ function layout() {
     main.style.gap = pad + "px";
     $("left").style.width = leftW + "px";
     const bw = W - 2 * pad - leftW - pad, bh = H - 2 * vpad;
-    const gap = bw * .005, header = h * .13;
+    const gap = bw * .005, header = h * .19;
     const cw = (bw - gap * 15) / 16;
     const ch = Math.min((bh - header - gap * 4) / 5, cw * 1.45);
     st.setProperty("--gap", gap + "px");
@@ -863,7 +897,6 @@ function layout() {
     sizes.h = h;
     sizes.stage = h * .38;
     sizes.recent = h * .085;
-    $("roundName").style.maxWidth = Math.max(50, bw - h * .1 - h * .025) + "px";
     bw2.style.left = pad + "px";
     bw2.style.width = leftW + "px";
   }
@@ -967,7 +1000,7 @@ function renderStatus() {
   const hints = $("hints");
   hints.classList.toggle("hidden", !S.hints);
   renderTouch();
-  hints.textContent = `Espaço sortear · A auto (${S.interval}s +/−) · B bingo · L repetir · V voz · Ctrl+Z desfazer · R reiniciar · T tema · P rodada · S neve · G globo · H esconder`;
+  hints.textContent = `Espaço sortear · A auto (${S.interval}s +/−) · B bingo · L repetir · V voz · Ctrl+Z desfazer · R reiniciar · T tema · P partidas · 1–5 marcar prêmio · S neve · G globo · H esconder`;
 }
 
 function renderAuto() {
@@ -987,11 +1020,101 @@ function renderBoard() {
     cell.classList.toggle("latest", n === lt);
   }
   document.querySelectorAll(".row").forEach((r, i) => r.classList.toggle("top", lt != null && colOf(lt) === i));
-  const R = ROUNDS[S.round], on = new Set(R.cells);
-  $("pattern").querySelectorAll("div").forEach((d, i) => d.classList.toggle("on", on.has(i)));
   $("roundNum").textContent = `RODADA ${S.roundNum} · 第${S.roundNum}ラウンド`;
-  $("roundName").textContent = `${R.name} · ${R.ja}`;
+  renderPrizes();
 }
+
+/* ---------- prêmios da rodada ---------- */
+
+function patHTML(key) {
+  const on = new Set(ROUNDS[key].cells);
+  let h = '<div class="pat">';
+  for (let i = 0; i < 25; i++) h += `<i${on.has(i) ? ' class="on"' : ""}></i>`;
+  return h + "</div>";
+}
+
+let prizesKey = "";
+function renderPrizes() {
+  const box = $("prizes");
+  const key = S.rounds.join();
+  if (key !== prizesKey) {
+    prizesKey = key;
+    box.innerHTML = S.rounds.map(k => `<div class="prize" data-prize="${k}" role="button">${patHTML(k)}` +
+      `<span class="pn">${ROUNDS[k].name}</span><span class="pj">${ROUNDS[k].ja}</span><span class="pk"></span></div>`).join("");
+  }
+  const nowKey = S.rounds.find(k => !S.won.includes(k));
+  box.querySelectorAll(".prize").forEach((el, i) => {
+    const k = el.dataset.prize, won = S.won.includes(k);
+    el.classList.toggle("won", won);
+    el.classList.toggle("now", k === nowKey);
+    el.querySelector(".pk").textContent = won ? "✓" : String(i + 1);
+    el.title = won ? "Já saiu — clique para desfazer" : "Clique quando alguém ganhar";
+  });
+}
+
+/** Marca (ou desmarca) que alguém já ganhou este prêmio */
+function toggleWon(key) {
+  if (!key || !S.rounds.includes(key)) return;
+  const R = ROUNDS[key], i = S.won.indexOf(key);
+  if (i >= 0) {
+    S.won.splice(i, 1);
+    showToast(`${R.name} voltou a valer · ${R.ja}`);
+  } else {
+    S.won.push(key);
+    if (S.bingo) toggleBingo();
+    const all = S.rounds.every(k => S.won.includes(k));
+    showToast(all ? "Todos os prêmios saíram! · R para nova rodada" : `✓ ${R.name} já saiu! · ${R.ja} 達成`);
+  }
+  store.set("bingo.won", S.won);
+  renderPrizes();
+}
+$("prizes").addEventListener("click", e => {
+  const el = e.target.closest("[data-prize]");
+  if (!el) return;
+  e.stopPropagation();
+  userGesture();
+  toggleWon(el.dataset.prize);
+});
+
+/* ---------- escolha dos tipos de partida ---------- */
+
+function renderPicker() {
+  $("pickList").innerHTML = ROUND_ORDER.map((k, i) => {
+    const on = S.rounds.includes(k);
+    return `<div class="pick${on ? " on" : ""}" data-pick="${k}" role="checkbox" aria-checked="${on}">` +
+      `<span class="kn">${i + 1}</span>${patHTML(k)}<span class="tx">${ROUNDS[k].name}<small>${ROUNDS[k].ja}</small></span>` +
+      `<span class="ck">${on ? "✓" : ""}</span></div>`;
+  }).join("");
+}
+
+function togglePick(key) {
+  if (!ROUNDS[key]) return;
+  if (S.rounds.includes(key)) {
+    if (S.rounds.length === 1) { showToast("Escolha pelo menos um tipo"); return; }
+    S.rounds = S.rounds.filter(k => k !== key);
+    S.won = S.won.filter(k => k !== key);
+  } else {
+    S.rounds = ROUND_ORDER.filter(k => k === key || S.rounds.includes(k));
+  }
+  store.set("bingo.roundTypes", S.rounds);
+  store.set("bingo.won", S.won);
+  renderPicker();
+  renderPrizes();
+}
+
+function openPicker() {
+  S.picker = true;
+  renderPicker();
+  $("picker").classList.add("on");
+  $("pickDone").focus();
+}
+function closePicker() { S.picker = false; $("picker").classList.remove("on"); }
+$("pickList").addEventListener("click", e => {
+  const el = e.target.closest("[data-pick]");
+  if (el) togglePick(el.dataset.pick);
+});
+$("pickDone").onclick = closePicker;
+$("picker").addEventListener("click", e => { if (e.target.id === "picker") closePicker(); });
 
 function render() {
   renderStage();
@@ -1152,6 +1275,8 @@ function reset() {
   stopAuto();
   speaker.stop();
   S.drawn = [];
+  S.won = [];
+  store.set("bingo.won", S.won);
   if (S.bingo) toggleBingo();
   S.roundNum += 1;
   store.set("bingo.roundNumber", S.roundNum);
@@ -1180,13 +1305,6 @@ function toggleSnow() {
   showToast(S.snow ? "Neve ligada · 雪オン" : "Neve desligada · 雪オフ");
 }
 
-function nextRoundType() {
-  S.round = ROUND_ORDER[(ROUND_ORDER.indexOf(S.round) + 1) % ROUND_ORDER.length];
-  store.set("bingo.roundType", S.round);
-  renderBoard(); fitAll();
-  const R = ROUNDS[S.round];
-  showToast(`Rodada: ${R.name} · ${R.ja}`);
-}
 
 function toggleVoice() {
   S.voice = !S.voice;
@@ -1253,7 +1371,7 @@ const closeSheet = () => $("sheet").classList.remove("on");
 const TOUCH_ACTIONS = {
   draw: primaryAction, auto: toggleAuto, bingo: toggleBingo, undo: undoLast, more: openSheet,
   repeat: () => { closeSheet(); repeatLast(); },
-  voice: toggleVoice, rattle: toggleRattle, snow: toggleSnow, theme: nextTheme, round: nextRoundType,
+  voice: toggleVoice, rattle: toggleRattle, snow: toggleSnow, theme: nextTheme, round: () => { closeSheet(); openPicker(); },
   slower: () => adjustInterval(-1), faster: () => adjustInterval(1),
   fullscreen: () => { closeSheet(); toggleFullScreen(); },
   reset: () => { closeSheet(); requestReset(); },
@@ -1294,6 +1412,12 @@ document.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.preventDefault(); closeModal(); }
     return;
   }
+  if (S.picker) {
+    const k = (e.key || "").toLowerCase();
+    if (/^[1-5]$/.test(k)) { e.preventDefault(); togglePick(ROUND_ORDER[+k - 1]); }
+    else if (["escape", "enter", "p", " "].includes(k)) { e.preventDefault(); closePicker(); }
+    return;
+  }
   const key = (e.key || "").toLowerCase();
   if (e.code === "KeyZ" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoLast(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return; // atalhos do navegador continuam funcionando
@@ -1301,7 +1425,7 @@ document.addEventListener("keydown", e => {
   if (key === "escape") { e.preventDefault(); if (S.bingo) toggleBingo(); return; }
 
   const intervalKeys = ["+", "=", "-", "_"];
-  const handled = [" ", "a", "b", "l", "v", "r", "h", "t", "s", "g", "p", "f", ...intervalKeys];
+  const handled = [" ", "a", "b", "l", "v", "r", "h", "t", "s", "g", "p", "f", "1", "2", "3", "4", "5", ...intervalKeys];
   if (!handled.includes(key)) return;
   e.preventDefault();
   if (e.repeat && !intervalKeys.includes(key)) return;
@@ -1317,7 +1441,8 @@ document.addEventListener("keydown", e => {
     case "t": nextTheme(); break;
     case "s": toggleSnow(); break;
     case "g": toggleRattle(); break;
-    case "p": nextRoundType(); break;
+    case "p": openPicker(); break;
+    case "1": case "2": case "3": case "4": case "5": toggleWon(S.rounds[+key - 1]); break;
     case "f": toggleFullScreen(); break;
     case "+": case "=": adjustInterval(1); break;
     case "-": case "_": adjustInterval(-1); break;
