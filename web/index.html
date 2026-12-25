@@ -459,7 +459,7 @@ const SILENT_WAV = (() => {
 })();
 
 const speaker = {
-  token: 0, el: null, unlocked: false, voices: {},
+  token: 0, el: null, unlocked: false, voices: {}, busy: false,
   media() { if (!this.el) { this.el = new Audio(); this.el.preload = "auto"; } return this.el; },
   unlock() {
     if (this.unlocked) return;
@@ -470,6 +470,7 @@ const speaker = {
   },
   stop() {
     this.token++;
+    this.busy = false;
     if (this.el) this.el.pause();
     if (window.speechSynthesis) speechSynthesis.cancel();
   },
@@ -484,11 +485,13 @@ const speaker = {
   async play(lines) {
     this.stop();
     const t = this.token;
+    this.busy = true;
     for (let i = 0; i < lines.length; i++) {
       if (t !== this.token) return;
       if (i > 0) { await sleep(300); if (t !== this.token) return; }
       await this.one(lines[i], t);
     }
+    if (t === this.token) this.busy = false;
   },
   one(line, t) {
     return new Promise(resolve => {
@@ -1197,7 +1200,16 @@ async function startAuto() {
     S.wait = S.interval;
     S.nextAt = Date.now() + S.interval * 1000;
     renderStatus();
-    await sleep(S.interval * 1000);
+    // S.nextAt pode ser adiado (L repete e reinicia a contagem)
+    for (;;) {
+      while (autoID === my && S.nextAt && Date.now() < S.nextAt) await sleep(100);
+      if (autoID !== my) break;
+      // nunca corta a voz: espera terminar de falar antes da próxima bola (no máximo 15s)
+      const limit = Date.now() + 15000;
+      while (autoID === my && speaker.busy && Date.now() < limit) await sleep(100);
+      // se apertaram L enquanto falava, a contagem recomeçou: volta a esperar
+      if (autoID !== my || !S.nextAt || Date.now() >= S.nextAt) break;
+    }
     if (autoID !== my) break;
     S.nextAt = null;
   }
@@ -1247,6 +1259,12 @@ function repeatLast() {
   const hop = document.querySelector("#ballbox .hop");
   if (hop) { hop.classList.remove("hopping"); void hop.offsetWidth; hop.classList.add("hopping"); }
   speaker.announce(lastDrawn());
+  // no automático, recomeça a contagem para a repetição não ser cortada
+  if (S.auto && S.nextAt) {
+    S.wait = S.interval;
+    S.nextAt = Date.now() + S.interval * 1000;
+    renderStatus();
+  }
 }
 
 function cancelRoll() {
